@@ -1,3 +1,6 @@
+"use client";
+
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import Navbar from "@/components/layout/navbar";
@@ -19,36 +22,55 @@ import {
   MessageCircle,
 } from "lucide-react";
 
-const departments = [
-  { name: "Cardiology", detail: "Heart & cardiovascular care", icon: HeartPulse, color: "bg-rose-50 text-rose-500" },
-  { name: "Neurology", detail: "Brain & nervous system", icon: Brain, color: "bg-violet-50 text-violet-500" },
-  { name: "Pediatrics", detail: "Specialized child care", icon: Baby, color: "bg-sky-50 text-sky-500" },
-  { name: "Orthopedics", detail: "Bones & joint health", icon: Bone, color: "bg-orange-50 text-orange-500" },
-  { name: "Dermatology", detail: "Skin & beauty health", icon: Activity, color: "bg-pink-50 text-pink-500" },
-  { name: "General Medicine", detail: "Everyday healthcare", icon: Stethoscope, color: "bg-teal-50 text-teal-600" },
-];
+interface Doctor {
+  _id: string;
+  name: string;
+  specialty: string;
+  experience: number;
+  profileImage: string;
+  averageRating: number;
+  totalReviews: number;
+  location: string;
+  consultationFee: number;
+  isVerified: boolean;
+}
 
-const doctors = [
+const departments = [
   {
-    name: "Dr. Sarah Ahmed",
-    specialty: "Cardiologist",
-    experience: "10+ years experience",
-    rating: "4.9",
-    image: "https://images.unsplash.com/photo-1559839734-2b71ea197ec2?w=600",
+    name: "Cardiology",
+    detail: "Heart & cardiovascular care",
+    icon: HeartPulse,
+    color: "bg-rose-50 text-rose-500",
   },
   {
-    name: "Dr. Michael Chen",
-    specialty: "Neurologist",
-    experience: "8+ years experience",
-    rating: "4.8",
-    image: "https://images.unsplash.com/photo-1612349317150-e413f6a5b16d?w=600",
+    name: "Neurology",
+    detail: "Brain & nervous system",
+    icon: Brain,
+    color: "bg-violet-50 text-violet-500",
   },
   {
-    name: "Dr. Emily Wilson",
-    specialty: "Dermatologist",
-    experience: "12+ years experience",
-    rating: "5.0",
-    image: "https://images.unsplash.com/photo-1594824476967-48c8b964273f?w=600",
+    name: "Pediatrics",
+    detail: "Specialized child care",
+    icon: Baby,
+    color: "bg-sky-50 text-sky-500",
+  },
+  {
+    name: "Orthopedics",
+    detail: "Bones & joint health",
+    icon: Bone,
+    color: "bg-orange-50 text-orange-500",
+  },
+  {
+    name: "Dermatology",
+    detail: "Skin & beauty health",
+    icon: Activity,
+    color: "bg-pink-50 text-pink-500",
+  },
+  {
+    name: "General Medicine",
+    detail: "Everyday healthcare",
+    icon: Stethoscope,
+    color: "bg-teal-50 text-teal-600",
   },
 ];
 
@@ -57,23 +79,55 @@ const steps = [
     number: "01",
     icon: Stethoscope,
     title: "Find your specialist",
-    description: "Explore healthcare professionals across different medical departments.",
+    description:
+      "Explore healthcare professionals across different medical departments.",
   },
   {
     number: "02",
     icon: CalendarCheck,
     title: "Book your appointment",
-    description: "Choose a suitable date and time from available appointment slots.",
+    description:
+      "Choose a suitable date and time from available appointment slots.",
   },
   {
     number: "03",
     icon: Video,
     title: "Get the care you need",
-    description: "Attend your consultation online or in person.",
+    description:
+      "Attend your consultation online or in person.",
   },
 ];
 
 export default function Home() {
+  const [doctors, setDoctors] = useState<Doctor[]>([]);
+  const [doctorsLoading, setDoctorsLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchDoctors = async () => {
+      try {
+        const response = await fetch(
+          "http://localhost:5000/api/doctors?limit=3&sort=rating"
+        );
+
+        const data = await response.json();
+
+        if (response.ok && data.success) {
+          setDoctors(
+            (data.doctors || [])
+              .filter((doctor: Doctor) => doctor.isVerified)
+              .slice(0, 3)
+          );
+        }
+      } catch (error) {
+        console.error("Failed to fetch featured doctors:", error);
+      } finally {
+        setDoctorsLoading(false);
+      }
+    };
+
+    fetchDoctors();
+  }, []);
+
   return (
     <main className="overflow-hidden bg-white text-slate-900">
       <Navbar />
@@ -152,7 +206,9 @@ export default function Home() {
               </div>
               <div>
                 <p className="font-bold">Easy Booking</p>
-                <p className="mt-1 text-xs text-slate-500">Your care, on your schedule</p>
+                <p className="mt-1 text-xs text-slate-500">
+                  Your care, on your schedule
+                </p>
               </div>
             </div>
 
@@ -175,11 +231,19 @@ export default function Home() {
       <section className="relative z-10 mx-auto -mt-1 max-w-6xl px-6">
         <div className="rounded-3xl border border-slate-100 bg-white p-6 shadow-2xl shadow-slate-200/70 md:p-9">
           <div className="mb-6">
-            <p className="text-sm font-bold uppercase tracking-widest text-teal-600">Find your care</p>
-            <h2 className="mt-2 text-2xl font-bold">Who are you looking for?</h2>
+            <p className="text-sm font-bold uppercase tracking-widest text-teal-600">
+              Find your care
+            </p>
+            <h2 className="mt-2 text-2xl font-bold">
+              Who are you looking for?
+            </h2>
           </div>
 
-          <form action="/doctors" method="GET" className="grid gap-4 md:grid-cols-[1fr_1fr_auto]">
+          <form
+            action="/doctors"
+            method="GET"
+            className="grid gap-4 md:grid-cols-[1fr_1fr_auto]"
+          >
             <div>
               <label className="mb-2 block text-sm font-semibold text-slate-700">
                 Specialist or department
@@ -218,16 +282,22 @@ export default function Home() {
       <section id="departments" className="mx-auto max-w-7xl px-6 py-28">
         <div className="flex flex-col justify-between gap-5 md:flex-row md:items-end">
           <div>
-            <p className="text-sm font-bold uppercase tracking-[0.2em] text-teal-600">Explore specialties</p>
+            <p className="text-sm font-bold uppercase tracking-[0.2em] text-teal-600">
+              Explore specialties
+            </p>
             <h2 className="mt-4 text-3xl font-extrabold tracking-tight md:text-5xl">
               Care for every <span className="text-teal-600">need.</span>
             </h2>
             <p className="mt-4 max-w-xl leading-7 text-slate-500">
-              From everyday checkups to specialized treatment, discover the right healthcare professionals.
+              From everyday checkups to specialized treatment, discover the
+              right healthcare professionals.
             </p>
           </div>
 
-          <Link href="/doctors" className="flex items-center gap-2 font-bold text-teal-600 hover:text-teal-700">
+          <Link
+            href="/doctors"
+            className="flex items-center gap-2 font-bold text-teal-600 hover:text-teal-700"
+          >
             Explore all specialties <ArrowRight size={18} />
           </Link>
         </div>
@@ -242,16 +312,25 @@ export default function Home() {
                 key={department.name}
                 className="group rounded-3xl border border-slate-100 bg-white p-7 transition duration-300 hover:-translate-y-2 hover:border-teal-100 hover:shadow-2xl hover:shadow-teal-900/5"
               >
-                <div className={`inline-flex rounded-2xl p-4 ${department.color} transition duration-300 group-hover:scale-110`}>
+                <div
+                  className={`inline-flex rounded-2xl p-4 ${department.color} transition duration-300 group-hover:scale-110`}
+                >
                   <Icon size={29} />
                 </div>
 
                 <h3 className="mt-6 text-xl font-bold">{department.name}</h3>
-                <p className="mt-2 text-sm text-slate-500">{department.detail}</p>
+                <p className="mt-2 text-sm text-slate-500">
+                  {department.detail}
+                </p>
 
                 <div className="mt-7 flex items-center justify-between">
-                  <span className="text-sm font-semibold text-teal-600">Explore department</span>
-                  <ArrowUpRight size={20} className="text-slate-400 transition group-hover:-translate-y-1 group-hover:translate-x-1 group-hover:text-teal-600" />
+                  <span className="text-sm font-semibold text-teal-600">
+                    Explore department
+                  </span>
+                  <ArrowUpRight
+                    size={20}
+                    className="text-slate-400 transition group-hover:-translate-y-1 group-hover:translate-x-1 group-hover:text-teal-600"
+                  />
                 </div>
               </Link>
             );
@@ -273,12 +352,13 @@ export default function Home() {
               </div>
 
               <h2 className="mt-7 text-4xl font-extrabold leading-tight text-white md:text-5xl">
-                A little guidance for your <span className="text-teal-300">health journey.</span>
+                A little guidance for your{" "}
+                <span className="text-teal-300">health journey.</span>
               </h2>
 
               <p className="mt-6 max-w-lg leading-8 text-slate-300">
-                Our AI assistant can provide general health information and help
-                you explore relevant medical specialties.
+                Our AI assistant can provide general health information and
+                help you explore relevant medical specialties.
               </p>
 
               <Link
@@ -289,7 +369,8 @@ export default function Home() {
               </Link>
 
               <p className="mt-5 text-xs text-slate-400">
-                AI guidance is informational only and does not replace professional medical advice.
+                AI guidance is informational only and does not replace
+                professional medical advice.
               </p>
             </div>
 
@@ -300,13 +381,18 @@ export default function Home() {
                     <HeartPulse size={24} />
                   </div>
                   <div>
-                    <p className="font-bold text-white">CareSync Assistant</p>
-                    <p className="mt-1 text-xs text-teal-300">Health information assistant</p>
+                    <p className="font-bold text-white">
+                      CareSync Assistant
+                    </p>
+                    <p className="mt-1 text-xs text-teal-300">
+                      Health information assistant
+                    </p>
                   </div>
                 </div>
 
                 <div className="mt-6 rounded-2xl rounded-tl-sm bg-white/10 p-4 text-sm leading-6 text-slate-200">
-                  Hello! How can I help you explore healthcare information today?
+                  Hello! How can I help you explore healthcare information
+                  today?
                 </div>
 
                 <div className="mt-4 ml-auto max-w-[85%] rounded-2xl rounded-tr-sm bg-teal-400 p-4 text-sm text-slate-950">
@@ -315,11 +401,16 @@ export default function Home() {
 
                 <div className="mt-4 flex items-center gap-3 rounded-xl border border-white/10 bg-white/5 p-3">
                   <MessageCircle size={18} className="text-teal-300" />
-                  <span className="text-sm text-slate-400">Ask a health question...</span>
+                  <span className="text-sm text-slate-400">
+                    Ask a health question...
+                  </span>
                   <ArrowUpRight className="ml-auto text-teal-300" size={18} />
                 </div>
               </div>
-              <Sparkles className="absolute -right-5 -top-5 text-teal-300" size={35} />
+              <Sparkles
+                className="absolute -right-5 -top-5 text-teal-300"
+                size={35}
+              />
             </div>
           </div>
         </div>
@@ -329,9 +420,15 @@ export default function Home() {
       <section id="how-it-works" className="bg-[#f6faf9] px-6 py-28">
         <div className="mx-auto max-w-7xl">
           <div className="text-center">
-            <p className="text-sm font-bold uppercase tracking-[0.2em] text-teal-600">Simple and convenient</p>
-            <h2 className="mt-4 text-3xl font-extrabold md:text-5xl">Healthcare made easier.</h2>
-            <p className="mt-4 text-slate-500">Three simple steps to get started with CareSync.</p>
+            <p className="text-sm font-bold uppercase tracking-[0.2em] text-teal-600">
+              Simple and convenient
+            </p>
+            <h2 className="mt-4 text-3xl font-extrabold md:text-5xl">
+              Healthcare made easier.
+            </h2>
+            <p className="mt-4 text-slate-500">
+              Three simple steps to get started with CareSync.
+            </p>
           </div>
 
           <div className="mt-16 grid gap-8 md:grid-cols-3">
@@ -339,16 +436,23 @@ export default function Home() {
               const Icon = step.icon;
 
               return (
-                <div key={step.number} className="rounded-3xl bg-white p-8 shadow-sm transition hover:-translate-y-2 hover:shadow-xl">
+                <div
+                  key={step.number}
+                  className="rounded-3xl bg-white p-8 shadow-sm transition hover:-translate-y-2 hover:shadow-xl"
+                >
                   <div className="flex items-center justify-between">
                     <div className="rounded-2xl bg-teal-50 p-4 text-teal-600">
                       <Icon size={30} />
                     </div>
-                    <span className="text-5xl font-black text-slate-100">{step.number}</span>
+                    <span className="text-5xl font-black text-slate-100">
+                      {step.number}
+                    </span>
                   </div>
 
                   <h3 className="mt-8 text-xl font-bold">{step.title}</h3>
-                  <p className="mt-3 leading-7 text-slate-500">{step.description}</p>
+                  <p className="mt-3 leading-7 text-slate-500">
+                    {step.description}
+                  </p>
                 </div>
               );
             })}
@@ -360,60 +464,138 @@ export default function Home() {
       <section className="mx-auto max-w-7xl px-6 py-28">
         <div className="flex flex-wrap items-end justify-between gap-6">
           <div>
-            <p className="text-sm font-bold uppercase tracking-[0.2em] text-teal-600">Meet our professionals</p>
-            <h2 className="mt-4 text-3xl font-extrabold md:text-5xl">Trusted specialists.</h2>
-            <p className="mt-4 text-slate-500">Discover professionals dedicated to your wellbeing.</p>
+            <p className="text-sm font-bold uppercase tracking-[0.2em] text-teal-600">
+              Meet our professionals
+            </p>
+            <h2 className="mt-4 text-3xl font-extrabold md:text-5xl">
+              Trusted specialists.
+            </h2>
+            <p className="mt-4 text-slate-500">
+              Discover professionals dedicated to your wellbeing.
+            </p>
           </div>
 
-          <Link href="/doctors" className="flex items-center gap-2 font-bold text-teal-600 hover:gap-3">
+          <Link
+            href="/doctors"
+            className="flex items-center gap-2 font-bold text-teal-600 hover:gap-3"
+          >
             View all doctors <ArrowRight size={19} />
           </Link>
         </div>
 
-        <div className="mt-14 grid gap-8 md:grid-cols-3">
-          {doctors.map((doctor) => (
-            <div key={doctor.name} className="group overflow-hidden rounded-3xl border border-slate-100 bg-white transition hover:-translate-y-2 hover:shadow-2xl">
-              <div className="relative overflow-hidden">
-                <Image
-                  src={doctor.image}
-                  alt={doctor.name}
-                  width={600}
-                  height={500}
-                  unoptimized
-                  className="h-72 w-full object-cover transition duration-700 group-hover:scale-105"
-                />
-                <div className="absolute left-4 top-4 flex items-center gap-2 rounded-full bg-white px-3 py-2 text-xs font-bold text-teal-700 shadow-md">
-                  <ShieldCheck size={15} />
-                  Sample profile
+        {doctorsLoading ? (
+          <div className="mt-14 grid gap-8 md:grid-cols-3">
+            {[1, 2, 3].map((item) => (
+              <div
+                key={item}
+                className="animate-pulse overflow-hidden rounded-3xl border border-slate-100"
+              >
+                <div className="h-72 bg-slate-200" />
+                <div className="space-y-4 p-7">
+                  <div className="h-5 w-1/2 rounded bg-slate-200" />
+                  <div className="h-6 w-3/4 rounded bg-slate-200" />
+                  <div className="h-4 w-1/2 rounded bg-slate-200" />
                 </div>
               </div>
+            ))}
+          </div>
+        ) : doctors.length === 0 ? (
+          <div className="mt-14 rounded-3xl border border-slate-100 bg-[#f0faf8] py-16 text-center">
+            <Stethoscope
+              className="mx-auto text-teal-600"
+              size={42}
+            />
+            <h3 className="mt-5 text-xl font-bold">
+              No featured doctors available
+            </h3>
+            <p className="mt-2 text-slate-500">
+              Please check back later.
+            </p>
+            <Link
+              href="/doctors"
+              className="mt-6 inline-flex items-center gap-2 font-bold text-teal-600"
+            >
+              Browse doctors <ArrowRight size={18} />
+            </Link>
+          </div>
+        ) : (
+          <div className="mt-14 grid gap-8 md:grid-cols-3">
+            {doctors.map((doctor) => (
+              <div
+                key={doctor._id}
+                className="group overflow-hidden rounded-3xl border border-slate-100 bg-white transition hover:-translate-y-2 hover:shadow-2xl"
+              >
+                <div className="relative overflow-hidden bg-teal-50">
+                  {doctor.profileImage ? (
+                    <img
+                      src={doctor.profileImage}
+                      alt={doctor.name}
+                      className="h-72 w-full object-cover transition duration-700 group-hover:scale-105"
+                    />
+                  ) : (
+                    <div className="flex h-72 items-center justify-center">
+                      <Stethoscope
+                        size={60}
+                        className="text-teal-300"
+                      />
+                    </div>
+                  )}
 
-              <div className="p-7">
-                <div className="flex items-center justify-between">
-                  <span className="rounded-full bg-teal-50 px-3 py-1.5 text-xs font-bold text-teal-700">
-                    {doctor.specialty}
-                  </span>
-                  <span className="flex items-center gap-1 text-sm font-bold">
-                    <Star size={16} fill="#FBBF24" className="text-amber-400" />
-                    {doctor.rating}
-                  </span>
+                  {doctor.isVerified && (
+                    <div className="absolute left-4 top-4 flex items-center gap-2 rounded-full bg-white px-3 py-2 text-xs font-bold text-teal-700 shadow-md">
+                      <ShieldCheck size={15} />
+                      Verified
+                    </div>
+                  )}
                 </div>
 
-                <h3 className="mt-5 text-xl font-bold">{doctor.name}</h3>
-                <p className="mt-2 flex items-center gap-2 text-sm text-slate-500">
-                  <Clock size={16} /> {doctor.experience}
-                </p>
+                <div className="p-7">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="rounded-full bg-teal-50 px-3 py-1.5 text-xs font-bold text-teal-700">
+                      {doctor.specialty}
+                    </span>
 
-                <Link
-                  href="/doctors"
-                  className="mt-7 flex items-center justify-center gap-2 rounded-xl border border-teal-600 py-3.5 font-bold text-teal-700 transition hover:bg-teal-600 hover:text-white"
-                >
-                  View Profile <ArrowUpRight size={18} />
-                </Link>
+                    <span className="flex items-center gap-1 text-sm font-bold">
+                      <Star
+                        size={16}
+                        fill="#FBBF24"
+                        className="text-amber-400"
+                      />
+                      {doctor.averageRating.toFixed(1)}
+                      <span className="text-xs font-normal text-slate-400">
+                        ({doctor.totalReviews})
+                      </span>
+                    </span>
+                  </div>
+
+                  <h3 className="mt-5 text-xl font-bold">
+                    {doctor.name}
+                  </h3>
+
+                  <p className="mt-2 flex items-center gap-2 text-sm text-slate-500">
+                    <Clock size={16} />
+                    {doctor.experience} years experience
+                  </p>
+
+                  <p className="mt-2 text-sm text-slate-500">
+                    {doctor.location}
+                  </p>
+
+                  <p className="mt-3 font-semibold text-teal-700">
+                    ৳{doctor.consultationFee} consultation fee
+                  </p>
+
+                  <Link
+                    href={`/doctors/${doctor._id}`}
+                    className="mt-7 flex items-center justify-center gap-2 rounded-xl border border-teal-600 py-3.5 font-bold text-teal-700 transition hover:bg-teal-600 hover:text-white"
+                  >
+                    View Profile <ArrowUpRight size={18} />
+                  </Link>
+                </div>
               </div>
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
+        )}
       </section>
 
       {/* TRUST */}
@@ -424,7 +606,9 @@ export default function Home() {
               <ShieldCheck className="mt-1 text-teal-600" size={30} />
               <div>
                 <h3 className="font-bold">Verified professionals</h3>
-                <p className="mt-2 text-sm leading-6 text-slate-500">Specialist profiles are subject to verification.</p>
+                <p className="mt-2 text-sm leading-6 text-slate-500">
+                  Specialist profiles are subject to verification.
+                </p>
               </div>
             </div>
 
@@ -432,7 +616,9 @@ export default function Home() {
               <CalendarCheck className="mt-1 text-teal-600" size={30} />
               <div>
                 <h3 className="font-bold">Convenient booking</h3>
-                <p className="mt-2 text-sm leading-6 text-slate-500">Manage appointments through one platform.</p>
+                <p className="mt-2 text-sm leading-6 text-slate-500">
+                  Manage appointments through one platform.
+                </p>
               </div>
             </div>
 
@@ -440,7 +626,9 @@ export default function Home() {
               <HeartPulse className="mt-1 text-teal-600" size={30} />
               <div>
                 <h3 className="font-bold">Connected healthcare</h3>
-                <p className="mt-2 text-sm leading-6 text-slate-500">Keep your healthcare journey organized.</p>
+                <p className="mt-2 text-sm leading-6 text-slate-500">
+                  Keep your healthcare journey organized.
+                </p>
               </div>
             </div>
           </div>
@@ -463,7 +651,8 @@ export default function Home() {
             </h2>
 
             <p className="mx-auto mt-5 max-w-xl leading-7 text-slate-300">
-              Make healthcare simpler. Find specialists, book consultations, and stay connected with CareSync.
+              Make healthcare simpler. Find specialists, book consultations,
+              and stay connected with CareSync.
             </p>
 
             <Link
@@ -480,30 +669,46 @@ export default function Home() {
       <footer className="border-t border-slate-100 bg-white px-6 py-14">
         <div className="mx-auto grid max-w-7xl gap-12 md:grid-cols-4">
           <div className="md:col-span-2">
-            <Link href="/" className="flex items-center gap-2 text-2xl font-extrabold">
+            <Link
+              href="/"
+              className="flex items-center gap-2 text-2xl font-extrabold"
+            >
               <HeartPulse className="text-teal-600" size={29} />
               Care<span className="text-teal-600">Sync</span>
             </Link>
             <p className="mt-5 max-w-sm text-sm leading-7 text-slate-500">
-              Connecting patients with trusted healthcare professionals and making healthcare easier to manage.
+              Connecting patients with trusted healthcare professionals and
+              making healthcare easier to manage.
             </p>
           </div>
 
           <div>
             <h3 className="font-bold">Explore</h3>
             <div className="mt-5 flex flex-col gap-3 text-sm text-slate-500">
-              <Link href="/doctors" className="hover:text-teal-600">Find Specialists</Link>
-              <Link href="/#departments" className="hover:text-teal-600">Departments</Link>
-              <Link href="/#how-it-works" className="hover:text-teal-600">How It Works</Link>
+              <Link href="/doctors" className="hover:text-teal-600">
+                Find Specialists
+              </Link>
+              <Link href="/#departments" className="hover:text-teal-600">
+                Departments
+              </Link>
+              <Link href="/#how-it-works" className="hover:text-teal-600">
+                How It Works
+              </Link>
             </div>
           </div>
 
           <div>
             <h3 className="font-bold">Account</h3>
             <div className="mt-5 flex flex-col gap-3 text-sm text-slate-500">
-              <Link href="/login" className="hover:text-teal-600">Log In</Link>
-              <Link href="/register" className="hover:text-teal-600">Create Account</Link>
-              <Link href="/ai-assistant" className="hover:text-teal-600">AI Assistant</Link>
+              <Link href="/login" className="hover:text-teal-600">
+                Log In
+              </Link>
+              <Link href="/register" className="hover:text-teal-600">
+                Create Account
+              </Link>
+              <Link href="/ai-assistant" className="hover:text-teal-600">
+                AI Assistant
+              </Link>
             </div>
           </div>
         </div>
@@ -511,7 +716,8 @@ export default function Home() {
         <div className="mx-auto mt-12 max-w-7xl border-t border-slate-100 pt-7 text-center text-xs leading-6 text-slate-400">
           © 2026 CareSync. All rights reserved.
           <br />
-          CareSync provides healthcare navigation and booking services, not medical diagnosis or emergency care.
+          CareSync provides healthcare navigation and booking services, not
+          medical diagnosis or emergency care.
         </div>
       </footer>
     </main>
