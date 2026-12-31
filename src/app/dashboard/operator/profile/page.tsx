@@ -17,8 +17,8 @@ import {
 import { toast } from "sonner";
 import DashboardSidebar from "@/components/dashboard/dashboard-sidebar";
 
-const API_URL = "http://localhost:5000/api";
-
+const API_URL =
+  process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api";
 export default function OperatorProfilePage() {
     const router = useRouter();
 

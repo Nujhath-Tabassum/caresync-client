@@ -16,7 +16,8 @@ import Link from "next/link";
 import DashboardSidebar from "@/components/dashboard/dashboard-sidebar";
 import { toast } from "sonner";
 
-const API_URL = "http://localhost:5000/api";
+const API_URL =
+  process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api";
 
 interface DashboardStats {
   totalAppointments: number;
