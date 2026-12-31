@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState } from "react";
@@ -13,7 +14,6 @@ import {
   CalendarDays,
   LayoutDashboard,
   LogOut,
-  Settings,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { Toaster, toast } from "sonner";
@@ -22,8 +22,10 @@ const links = [
   { label: "Home", href: "/" },
   { label: "Find Doctors", href: "/doctors" },
   { label: "Departments", href: "/#departments" },
-  { label: "How It Works", href: "/#how-it-works" },
+  { label: "How It Works", href: "/how-it-works" },
   { label: "AI Health Assistant", href: "/ai-assistant" },
+  { label: "About", href: "/about" },
+  { label: "Contact", href: "/contact" },
 ];
 
 export default function Navbar() {
@@ -63,7 +65,10 @@ export default function Navbar() {
 
       <header className="sticky top-0 z-50 border-b border-slate-100 bg-white/95 backdrop-blur-xl">
         <nav className="mx-auto flex h-20 max-w-7xl items-center justify-between px-6">
-          <Link href="/" className="flex items-center gap-2.5">
+          <Link
+            href="/"
+            className="flex shrink-0 items-center gap-2.5"
+          >
             <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-teal-600 text-white shadow-lg shadow-teal-600/20">
               <HeartPulse size={25} />
             </div>
@@ -73,12 +78,12 @@ export default function Navbar() {
             </span>
           </Link>
 
-          <div className="hidden items-center gap-6 text-sm font-semibold text-slate-600 xl:flex">
+          <div className="hidden items-center gap-5 text-sm font-semibold text-slate-600 xl:flex">
             {links.map((link) => (
               <Link
                 key={link.href}
                 href={link.href}
-                className="transition hover:text-teal-600"
+                className="whitespace-nowrap transition hover:text-teal-600"
               >
                 {link.label}
               </Link>
@@ -100,7 +105,8 @@ export default function Navbar() {
                     href="/register"
                     className="flex items-center gap-2 rounded-full bg-teal-600 px-6 py-3 text-sm font-bold text-white shadow-lg shadow-teal-600/20 transition hover:bg-teal-700"
                   >
-                    Get Started <ArrowUpRight size={17} />
+                    Get Started
+                    <ArrowUpRight size={17} />
                   </Link>
                 </>
               ) : (
@@ -125,12 +131,16 @@ export default function Navbar() {
                       <p className="max-w-28 truncate text-sm font-bold text-slate-900">
                         {user.name}
                       </p>
-                      <p className="text-xs text-teal-600">{user.role}</p>
+                      <p className="text-xs text-teal-600">
+                        {user.role}
+                      </p>
                     </div>
 
                     <ChevronDown
                       size={16}
-                      className={`transition ${profileOpen ? "rotate-180" : ""}`}
+                      className={`transition ${
+                        profileOpen ? "rotate-180" : ""
+                      }`}
                     />
                   </button>
 
@@ -225,7 +235,9 @@ export default function Navbar() {
                         <p className="font-bold text-slate-900">
                           {user.name}
                         </p>
-                        <p className="text-xs text-teal-600">{user.role}</p>
+                        <p className="text-xs text-teal-600">
+                          {user.role}
+                        </p>
                       </div>
                     </div>
 
