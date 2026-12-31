@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import type { FormEvent } from "react";
 import Navbar from "@/components/layout/navbar";
 import {
   Mail,
@@ -21,24 +22,56 @@ export default function ContactPage() {
     message: "",
   });
 
-  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+  const [loading, setLoading] = useState(false);
+
+  const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
-    toast.info("Contact form submission is not connected to the backend yet.");
+    if (loading) return;
 
-    setForm({
-      name: "",
-      email: "",
-      subject: "",
-      message: "",
-    });
+    try {
+      setLoading(true);
+
+      const response = await fetch(
+        `${process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api"}/contact`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify(form),
+        }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok || !data.success) {
+        throw new Error(data.message || "Failed to submit your message.");
+      }
+
+      toast.success("Your message has been submitted successfully!");
+
+      setForm({
+        name: "",
+        email: "",
+        subject: "",
+        message: "",
+      });
+    } catch (error) {
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "Something went wrong. Please try again."
+      );
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
     <main className="min-h-screen bg-white text-slate-900">
       <Navbar />
 
-      {/* HERO */}
       <section className="bg-[#f0faf8] px-6 py-20 text-center">
         <div className="mx-auto max-w-3xl">
           <span className="inline-flex items-center gap-2 rounded-full border border-teal-100 bg-white px-5 py-2 text-sm font-semibold text-teal-700 shadow-sm">
@@ -57,9 +90,7 @@ export default function ContactPage() {
         </div>
       </section>
 
-      {/* CONTACT CONTENT */}
       <section className="mx-auto grid max-w-7xl gap-12 px-6 py-20 lg:grid-cols-[0.8fr_1.2fr]">
-        {/* CONTACT INFORMATION */}
         <div>
           <p className="text-sm font-bold uppercase tracking-[0.2em] text-teal-600">
             Contact Information
@@ -75,69 +106,57 @@ export default function ContactPage() {
           </p>
 
           <div className="mt-10 space-y-5">
-            <div className="flex gap-5 rounded-2xl border border-slate-100 p-5 transition hover:border-teal-100 hover:shadow-lg">
-              <div className="rounded-xl bg-teal-50 p-4 text-teal-600">
-                <Mail size={25} />
-              </div>
-              <div>
-                <h3 className="font-bold">Email Support</h3>
-                <p className="mt-2 text-sm text-slate-500">
-                  Contact our support team for assistance.
-                </p>
-                <p className="mt-2 text-sm font-semibold text-teal-600">
-                  support@caresync.com
-                </p>
-              </div>
-            </div>
+            {[
+              {
+                icon: Mail,
+                title: "Email Support",
+                description: "Contact our support team for assistance.",
+                detail: "support@caresync.com",
+              },
+              {
+                icon: Phone,
+                title: "Phone Support",
+                description: "Our phone support details will be announced soon.",
+                detail: "Not currently available",
+              },
+              {
+                icon: Clock,
+                title: "Support Hours",
+                description: "Online support inquiries can be submitted anytime.",
+                detail: "24/7 Form Availability",
+              },
+              {
+                icon: MapPin,
+                title: "Location",
+                description: "CareSync is an online healthcare platform.",
+                detail: "Serving users online",
+              },
+            ].map((item) => {
+              const Icon = item.icon;
 
-            <div className="flex gap-5 rounded-2xl border border-slate-100 p-5 transition hover:border-teal-100 hover:shadow-lg">
-              <div className="rounded-xl bg-teal-50 p-4 text-teal-600">
-                <Phone size={25} />
-              </div>
-              <div>
-                <h3 className="font-bold">Phone Support</h3>
-                <p className="mt-2 text-sm text-slate-500">
-                  Our phone support details will be announced soon.
-                </p>
-                <p className="mt-2 text-sm font-semibold text-teal-600">
-                  Not currently available
-                </p>
-              </div>
-            </div>
-
-            <div className="flex gap-5 rounded-2xl border border-slate-100 p-5 transition hover:border-teal-100 hover:shadow-lg">
-              <div className="rounded-xl bg-teal-50 p-4 text-teal-600">
-                <Clock size={25} />
-              </div>
-              <div>
-                <h3 className="font-bold">Support Hours</h3>
-                <p className="mt-2 text-sm text-slate-500">
-                  Online support inquiries can be submitted anytime.
-                </p>
-                <p className="mt-2 text-sm font-semibold text-teal-600">
-                  24/7 Form Availability
-                </p>
-              </div>
-            </div>
-
-            <div className="flex gap-5 rounded-2xl border border-slate-100 p-5 transition hover:border-teal-100 hover:shadow-lg">
-              <div className="rounded-xl bg-teal-50 p-4 text-teal-600">
-                <MapPin size={25} />
-              </div>
-              <div>
-                <h3 className="font-bold">Location</h3>
-                <p className="mt-2 text-sm text-slate-500">
-                  CareSync is an online healthcare platform.
-                </p>
-                <p className="mt-2 text-sm font-semibold text-teal-600">
-                  Serving users online
-                </p>
-              </div>
-            </div>
+              return (
+                <div
+                  key={item.title}
+                  className="flex gap-5 rounded-2xl border border-slate-100 p-5 transition hover:border-teal-100 hover:shadow-lg"
+                >
+                  <div className="rounded-xl bg-teal-50 p-4 text-teal-600">
+                    <Icon size={25} />
+                  </div>
+                  <div>
+                    <h3 className="font-bold">{item.title}</h3>
+                    <p className="mt-2 text-sm text-slate-500">
+                      {item.description}
+                    </p>
+                    <p className="mt-2 text-sm font-semibold text-teal-600">
+                      {item.detail}
+                    </p>
+                  </div>
+                </div>
+              );
+            })}
           </div>
         </div>
 
-        {/* CONTACT FORM */}
         <div className="rounded-3xl border border-slate-100 bg-white p-7 shadow-xl shadow-slate-200/50 md:p-10">
           <div className="mb-8">
             <p className="text-sm font-bold uppercase tracking-[0.2em] text-teal-600">
@@ -161,6 +180,7 @@ export default function ContactPage() {
                 </label>
                 <input
                   required
+                  maxLength={100}
                   value={form.name}
                   onChange={(e) =>
                     setForm({ ...form, name: e.target.value })
@@ -177,6 +197,7 @@ export default function ContactPage() {
                 <input
                   required
                   type="email"
+                  maxLength={254}
                   value={form.email}
                   onChange={(e) =>
                     setForm({ ...form, email: e.target.value })
@@ -193,6 +214,7 @@ export default function ContactPage() {
               </label>
               <input
                 required
+                maxLength={150}
                 value={form.subject}
                 onChange={(e) =>
                   setForm({ ...form, subject: e.target.value })
@@ -208,6 +230,7 @@ export default function ContactPage() {
               </label>
               <textarea
                 required
+                maxLength={3000}
                 rows={6}
                 value={form.message}
                 onChange={(e) =>
@@ -220,20 +243,20 @@ export default function ContactPage() {
 
             <button
               type="submit"
-              className="flex w-full items-center justify-center gap-3 rounded-xl bg-teal-600 px-7 py-4 font-bold text-white transition hover:bg-teal-700"
+              disabled={loading}
+              className="flex w-full items-center justify-center gap-3 rounded-xl bg-teal-600 px-7 py-4 font-bold text-white transition hover:bg-teal-700 disabled:cursor-not-allowed disabled:opacity-60"
             >
-              Send Message
+              {loading ? "Sending..." : "Send Message"}
               <Send size={18} />
             </button>
 
             <p className="text-center text-xs text-slate-400">
-              This demo form is not connected to a support backend yet.
+              Your message will be securely submitted to CareSync.
             </p>
           </form>
         </div>
       </section>
 
-      {/* EMERGENCY NOTICE */}
       <section className="px-6 pb-20">
         <div className="mx-auto flex max-w-7xl flex-col items-start gap-5 rounded-3xl bg-[#102b3a] p-8 md:flex-row md:items-center md:p-10">
           <div className="rounded-2xl bg-teal-400/15 p-4 text-teal-300">
@@ -253,7 +276,6 @@ export default function ContactPage() {
         </div>
       </section>
 
-      {/* FOOTER */}
       <footer className="border-t border-slate-100 px-6 py-8 text-center">
         <p className="text-sm text-slate-400">
           © 2026 CareSync. All rights reserved.
