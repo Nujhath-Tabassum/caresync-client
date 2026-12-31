@@ -11,6 +11,7 @@ import {
   CalendarPlus,
   ClipboardList,
   BarChart3,
+  BriefcaseMedical,
 } from "lucide-react";
 import Link from "next/link";
 import DashboardSidebar from "@/components/dashboard/dashboard-sidebar";
@@ -59,6 +60,7 @@ const quickActions = [
 export default function OperatorDashboard() {
   const [stats, setStats] = useState<DashboardStats>(initialStats);
   const [loading, setLoading] = useState(true);
+  const [hasProfessionalProfile, setHasProfessionalProfile] = useState(true);
 
   useEffect(() => {
     const fetchStats = async () => {
@@ -78,6 +80,8 @@ export default function OperatorDashboard() {
             data.message || "Failed to load dashboard statistics."
           );
         }
+
+        setHasProfessionalProfile(data.hasProfessionalProfile !== false);
 
         setStats({
           ...initialStats,
@@ -133,6 +137,7 @@ export default function OperatorDashboard() {
 
       <main className="md:ml-64 p-5 md:p-8">
         <div className="max-w-7xl mx-auto">
+          {/* Welcome Section */}
           <div className="mb-8">
             <p className="text-sm text-[#64748b] dark:text-slate-400 mb-2">
               Operator Dashboard
@@ -146,6 +151,37 @@ export default function OperatorDashboard() {
               Manage your consultations, schedule, and patients from here.
             </p>
           </div>
+
+          {/* Professional Profile Completion */}
+          {!loading && !hasProfessionalProfile && (
+            <div className="bg-blue-50 dark:bg-blue-500/10 border border-blue-200 dark:border-blue-500/20 rounded-2xl p-6 mb-8">
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-5">
+                <div>
+                  <div className="flex items-center gap-2 mb-3">
+                    <BriefcaseMedical className="w-5 h-5 text-blue-600 dark:text-blue-400" />
+
+                    <h2 className="text-lg font-bold text-[#071226] dark:text-white">
+                      Complete Your Professional Profile
+                    </h2>
+                  </div>
+
+                  <p className="text-sm text-slate-600 dark:text-slate-300 max-w-2xl">
+                    You haven't submitted your professional details yet.
+                    Complete your profile so the Admin can review and approve
+                    your application.
+                  </p>
+                </div>
+
+                <Link
+                  href="/operators/profile"
+                  className="inline-flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-5 py-3 rounded-xl text-sm font-medium transition shrink-0"
+                >
+                  Complete Profile
+                  <ArrowUpRight className="w-4 h-4" />
+                </Link>
+              </div>
+            </div>
+          )}
 
           {/* Statistics */}
           <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5 mb-10">

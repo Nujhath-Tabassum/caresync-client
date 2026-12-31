@@ -1,12 +1,23 @@
+
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import DashboardSidebar from "@/components/dashboard/dashboard-sidebar";
 import { useAuth } from "@/context/AuthContext";
 import { toast } from "sonner";
-import { Camera, UserRound, Mail, ShieldCheck, Save } from "lucide-react";
+import {
+  Camera,
+  UserRound,
+  Mail,
+  ShieldCheck,
+  Save,
+  BriefcaseMedical,
+  ArrowRight
+} from "lucide-react";
 
 export default function ProfilePage() {
+  const router = useRouter();
   const { user, loading, updateProfile } = useAuth();
 
   const [name, setName] = useState("");
@@ -36,12 +47,12 @@ export default function ProfilePage() {
         profileImage: profileImage.trim(),
       });
 
-      toast.success("Profile updated successfully.");
+      toast.success("Account information updated successfully.");
     } catch (error) {
       toast.error(
         error instanceof Error
           ? error.message
-          : "Failed to update profile."
+          : "Failed to update account information."
       );
     } finally {
       setSaving(false);
@@ -51,7 +62,7 @@ export default function ProfilePage() {
   if (loading) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-gray-50 dark:bg-[#071226]">
-        Loading profile...
+        Loading account...
       </div>
     );
   }
@@ -59,7 +70,7 @@ export default function ProfilePage() {
   if (!user) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-gray-50 dark:bg-[#071226]">
-        Please log in to view your profile.
+        Please log in to view your account.
       </div>
     );
   }
@@ -84,7 +95,7 @@ export default function ProfilePage() {
 
             <div className="mb-8">
               <h1 className="text-3xl font-bold text-gray-900 dark:text-white">
-                My Profile
+                My Account
               </h1>
 
               <p className="mt-2 text-gray-600 dark:text-gray-400">
@@ -92,8 +103,40 @@ export default function ProfilePage() {
               </p>
             </div>
 
+            {/* Operator Professional Profile Link */}
+            {user.role === "Operator" && (
+              <div className="mb-6 flex flex-col justify-between gap-4 rounded-xl border border-blue-200 bg-blue-50 p-5 dark:border-blue-900 dark:bg-blue-950/30 sm:flex-row sm:items-center">
+                <div className="flex items-start gap-3">
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-blue-100 text-blue-600 dark:bg-blue-900/50 dark:text-blue-400">
+                    <BriefcaseMedical size={22} />
+                  </div>
+
+                  <div>
+                    <h2 className="font-semibold text-blue-900 dark:text-blue-300">
+                      Professional Profile
+                    </h2>
+
+                    <p className="mt-1 text-sm text-blue-800 dark:text-blue-200">
+                      Complete your professional information and submit it
+                      for Admin verification.
+                    </p>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => router.push("/operators/profile")}
+                  className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg bg-blue-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-blue-700"
+                >
+                  Complete Profile
+                  <ArrowRight size={17} />
+                </button>
+              </div>
+            )}
+
             <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-[#0b1930]">
 
+              {/* Account Header */}
               <div className="border-b border-gray-200 p-6 dark:border-gray-700">
                 <div className="flex flex-col items-center gap-4 sm:flex-row">
 
@@ -127,18 +170,20 @@ export default function ProfilePage() {
                 </div>
               </div>
 
+              {/* Account Information Form */}
               <form onSubmit={handleSubmit} className="space-y-6 p-6">
 
                 <div>
                   <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
-                    Personal Information
+                    Account Information
                   </h3>
 
                   <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-                    Update the information associated with your account.
+                    Update the personal information associated with your account.
                   </p>
                 </div>
 
+                {/* Full Name */}
                 <div>
                   <label
                     htmlFor="name"
@@ -165,6 +210,7 @@ export default function ProfilePage() {
                   </div>
                 </div>
 
+                {/* Email */}
                 <div>
                   <label
                     htmlFor="email"
@@ -193,6 +239,7 @@ export default function ProfilePage() {
                   </p>
                 </div>
 
+                {/* Profile Image */}
                 <div>
                   <label
                     htmlFor="profileImage"
@@ -222,6 +269,7 @@ export default function ProfilePage() {
                   </p>
                 </div>
 
+                {/* Save Button */}
                 <div className="flex justify-end border-t border-gray-200 pt-5 dark:border-gray-700">
                   <button
                     type="submit"
