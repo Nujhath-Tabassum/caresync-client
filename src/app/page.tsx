@@ -16,6 +16,7 @@ import {
   Star,
   ShieldCheck,
   CalendarCheck,
+  CreditCard,
   Video,
   Clock,
   Sparkles,
@@ -80,21 +81,28 @@ const steps = [
     icon: Stethoscope,
     title: "Find your specialist",
     description:
-      "Explore healthcare professionals across different medical departments.",
+      "Explore verified healthcare professionals across different medical departments.",
   },
   {
     number: "02",
     icon: CalendarCheck,
-    title: "Book your appointment",
+    title: "Choose your appointment",
     description:
-      "Choose a suitable date and time from available appointment slots.",
+      "Select a convenient date, time, and consultation type from available slots.",
   },
   {
     number: "03",
-    icon: Video,
-    title: "Get the care you need",
+    icon: CreditCard,
+    title: "Complete your payment",
     description:
-      "Attend your consultation online or in person.",
+      "Complete the booking payment and receive your appointment reference.",
+  },
+  {
+    number: "04",
+    icon: Video,
+    title: "Get your consultation",
+    description:
+      "Attend your scheduled consultation online or in person.",
   },
 ];
 
@@ -427,11 +435,11 @@ export default function Home() {
               Healthcare made easier.
             </h2>
             <p className="mt-4 text-slate-500">
-              Three simple steps to get started with CareSync.
+              Four simple steps to get started with CareSync.
             </p>
           </div>
 
-          <div className="mt-16 grid gap-8 md:grid-cols-3">
+          <div className="mt-16 grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
             {steps.map((step) => {
               const Icon = step.icon;
 
@@ -501,10 +509,7 @@ export default function Home() {
           </div>
         ) : doctors.length === 0 ? (
           <div className="mt-14 rounded-3xl border border-slate-100 bg-[#f0faf8] py-16 text-center">
-            <Stethoscope
-              className="mx-auto text-teal-600"
-              size={42}
-            />
+            <Stethoscope className="mx-auto text-teal-600" size={42} />
             <h3 className="mt-5 text-xl font-bold">
               No featured doctors available
             </h3>
@@ -534,10 +539,7 @@ export default function Home() {
                     />
                   ) : (
                     <div className="flex h-72 items-center justify-center">
-                      <Stethoscope
-                        size={60}
-                        className="text-teal-300"
-                      />
+                      <Stethoscope size={60} className="text-teal-300" />
                     </div>
                   )}
 
@@ -568,9 +570,7 @@ export default function Home() {
                     </span>
                   </div>
 
-                  <h3 className="mt-5 text-xl font-bold">
-                    {doctor.name}
-                  </h3>
+                  <h3 className="mt-5 text-xl font-bold">{doctor.name}</h3>
 
                   <p className="mt-2 flex items-center gap-2 text-sm text-slate-500">
                     <Clock size={16} />
@@ -667,8 +667,9 @@ export default function Home() {
 
       {/* FOOTER */}
       <footer className="border-t border-slate-100 bg-white px-6 py-14">
-        <div className="mx-auto grid max-w-7xl gap-12 md:grid-cols-4">
-          <div className="md:col-span-2">
+        <div className="mx-auto grid max-w-7xl gap-12 sm:grid-cols-2 lg:grid-cols-4">
+          {/* Brand */}
+          <div>
             <Link
               href="/"
               className="flex items-center gap-2 text-2xl font-extrabold"
@@ -676,48 +677,113 @@ export default function Home() {
               <HeartPulse className="text-teal-600" size={29} />
               Care<span className="text-teal-600">Sync</span>
             </Link>
+
             <p className="mt-5 max-w-sm text-sm leading-7 text-slate-500">
               Connecting patients with trusted healthcare professionals and
               making healthcare easier to manage.
             </p>
           </div>
 
+          {/* Explore */}
           <div>
-            <h3 className="font-bold">Explore</h3>
+            <h3 className="font-bold text-slate-900">Explore</h3>
+
             <div className="mt-5 flex flex-col gap-3 text-sm text-slate-500">
               <Link href="/doctors" className="hover:text-teal-600">
                 Find Specialists
               </Link>
+
               <Link href="/#departments" className="hover:text-teal-600">
                 Departments
               </Link>
+
               <Link href="/#how-it-works" className="hover:text-teal-600">
                 How It Works
+              </Link>
+
+              <Link href="/about" className="hover:text-teal-600">
+                About Us
+              </Link>
+
+              <Link href="/contact" className="hover:text-teal-600">
+                Contact Us
               </Link>
             </div>
           </div>
 
+          {/* Account */}
           <div>
-            <h3 className="font-bold">Account</h3>
+            <h3 className="font-bold text-slate-900">Account</h3>
+
             <div className="mt-5 flex flex-col gap-3 text-sm text-slate-500">
               <Link href="/login" className="hover:text-teal-600">
                 Log In
               </Link>
+
               <Link href="/register" className="hover:text-teal-600">
                 Create Account
               </Link>
+
               <Link href="/ai-assistant" className="hover:text-teal-600">
                 AI Assistant
               </Link>
             </div>
           </div>
+
+          {/* Social Media */}
+          <div>
+            <h3 className="font-bold text-slate-900">Follow Us</h3>
+
+            <p className="mt-5 text-sm leading-6 text-slate-500">
+              Stay connected with CareSync for healthcare updates and
+              announcements.
+            </p>
+
+            <div className="mt-5 flex gap-3">
+              <a
+                href="https://www.facebook.com/"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Facebook"
+                className="flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 text-xs font-bold text-slate-600 transition hover:border-teal-600 hover:bg-teal-600 hover:text-white"
+              >
+                f
+              </a>
+
+              <a
+                href="https://www.instagram.com/"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Instagram"
+                className="flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 text-xs font-bold text-slate-600 transition hover:border-teal-600 hover:bg-teal-600 hover:text-white"
+              >
+                IG
+              </a>
+
+              <a
+                href="https://x.com/"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="X"
+                className="flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 text-xs font-bold text-slate-600 transition hover:border-teal-600 hover:bg-teal-600 hover:text-white"
+              >
+                X
+              </a>
+            </div>
+          </div>
         </div>
 
-        <div className="mx-auto mt-12 max-w-7xl border-t border-slate-100 pt-7 text-center text-xs leading-6 text-slate-400">
-          © 2026 CareSync. All rights reserved.
-          <br />
-          CareSync provides healthcare navigation and booking services, not
-          medical diagnosis or emergency care.
+        {/* Copyright and Disclaimer */}
+        <div className="mx-auto mt-12 max-w-7xl border-t border-slate-100 pt-7 text-center">
+          <p className="text-sm text-slate-500">
+            © 2026 CareSync. All rights reserved.
+          </p>
+
+          <p className="mx-auto mt-3 max-w-3xl text-xs leading-6 text-slate-400">
+            CareSync provides healthcare navigation and booking services, not
+            medical diagnosis or emergency care. Always consult a qualified
+            healthcare professional for medical advice.
+          </p>
         </div>
       </footer>
     </main>
