@@ -15,6 +15,25 @@ export default function LoginPage() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
+  const redirectUser = (role: string) => {
+    switch (role) {
+      case "Admin":
+        router.push("/dashboard/admin");
+        break;
+
+      case "Operator":
+        router.push("/dashboard/operator");
+        break;
+
+      case "User":
+        router.push("/doctors");
+        break;
+
+      default:
+        router.push("/");
+    }
+  };
+
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
@@ -22,7 +41,20 @@ export default function LoginPage() {
 
     try {
       await login(email, password);
-      router.push("/doctors");
+
+      // AuthContext updates the user after successful login.
+      // Retrieve the role from the authenticated account.
+      const response = await fetch("http://localhost:5000/api/auth/me", {
+        credentials: "include",
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || "Unable to retrieve account.");
+      }
+
+      redirectUser(data.user.role);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Login failed.");
     } finally {
@@ -36,7 +68,18 @@ export default function LoginPage() {
 
     try {
       await googleLogin(credential);
-      router.push("/doctors");
+
+      const response = await fetch("http://localhost:5000/api/auth/me", {
+        credentials: "include",
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || "Unable to retrieve account.");
+      }
+
+      redirectUser(data.user.role);
     } catch (err) {
       setError(
         err instanceof Error ? err.message : "Google login failed."

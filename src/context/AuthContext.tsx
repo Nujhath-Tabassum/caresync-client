@@ -16,6 +16,7 @@ interface User {
   email: string;
   role: "Admin" | "Operator" | "User";
   profileImage?: string;
+  applicationStatus?: string;
 }
 
 interface AuthContextType {
@@ -24,6 +25,10 @@ interface AuthContextType {
   login: (email: string, password: string) => Promise<void>;
   googleLogin: (credential: string) => Promise<void>;
   register: (name: string, email: string, password: string) => Promise<void>;
+  updateProfile: (profileData: {
+    name: string;
+    profileImage?: string;
+  }) => Promise<void>;
   logout: () => Promise<void>;
 }
 
@@ -33,7 +38,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
 
-  // Check existing login
   useEffect(() => {
     const checkUser = async () => {
       try {
@@ -55,7 +59,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     checkUser();
   }, []);
 
-  // Email and password login
   const login = async (email: string, password: string) => {
     const response = await fetch(`${API_URL}/auth/login`, {
       method: "POST",
@@ -73,16 +76,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(data.user);
   };
 
-  // Google login
   const googleLogin = async (credential: string) => {
     const response = await fetch(`${API_URL}/auth/google`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       credentials: "include",
-      body: JSON.stringify({
-        credential,
-        role: "User",
-      }),
+      body: JSON.stringify({ credential, role: "User" }),
     });
 
     const data = await response.json();
@@ -94,7 +93,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(data.user);
   };
 
-  // Patient registration
   const register = async (name: string, email: string, password: string) => {
     const response = await fetch(`${API_URL}/auth/register`, {
       method: "POST",
@@ -117,7 +115,26 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(data.user);
   };
 
-  // Logout
+  const updateProfile = async (profileData: {
+    name: string;
+    profileImage?: string;
+  }) => {
+    const response = await fetch(`${API_URL}/auth/profile`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      credentials: "include",
+      body: JSON.stringify(profileData),
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.message || "Profile update failed.");
+    }
+
+    setUser(data.user);
+  };
+
   const logout = async () => {
     try {
       await fetch(`${API_URL}/auth/logout`, {
@@ -131,7 +148,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   return (
     <AuthContext.Provider
-      value={{ user, loading, login, googleLogin, register, logout }}
+      value={{
+        user,
+        loading,
+        login,
+        googleLogin,
+        register,
+        updateProfile,
+        logout,
+      }}
     >
       {children}
     </AuthContext.Provider>
