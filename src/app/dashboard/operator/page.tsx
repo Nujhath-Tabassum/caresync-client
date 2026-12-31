@@ -173,7 +173,7 @@ export default function OperatorDashboard() {
                 </div>
 
                 <Link
-                  href="/operators/profile"
+                  href="/dashboard/operator/profile"
                   className="inline-flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-5 py-3 rounded-xl text-sm font-medium transition shrink-0"
                 >
                   Complete Profile
