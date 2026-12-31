@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import jsPDF from "jspdf";
 import {
   CreditCard,
   Receipt,
@@ -8,6 +9,7 @@ import {
   CheckCircle2,
   Clock,
   Wallet,
+  Download,
 } from "lucide-react";
 
 const API_URL = "http://localhost:5000/api";
@@ -20,6 +22,9 @@ interface Appointment {
   paymentStatus: "Paid" | "Unpaid" | "Refunded";
   status: string;
   consultationType: string;
+  bookingReference?: string;
+  transactionId?: string;
+  stripePaymentIntentId?: string;
   doctor?: {
     name?: string;
     specialty?: string;
@@ -63,9 +68,7 @@ export default function PatientPaymentsPage() {
   const payments = useMemo(() => {
     return appointments
       .filter((appointment) => {
-        return (
-          filter === "All" || appointment.paymentStatus === filter
-        );
+        return filter === "All" || appointment.paymentStatus === filter;
       })
       .sort(
         (a, b) =>
@@ -91,11 +94,165 @@ export default function PatientPaymentsPage() {
 
     if (Number.isNaN(parsedDate.getTime())) return "Date unavailable";
 
-    return parsedDate.toLocaleDateString("en-US", {
+    return parsedDate.toLocaleDateString("en-GB", {
       day: "numeric",
       month: "short",
       year: "numeric",
     });
+  };
+
+  const downloadReceipt = (appointment: Appointment) => {
+    if (appointment.paymentStatus !== "Paid") return;
+
+    const pdf = new jsPDF();
+
+    const bookingReference =
+      appointment.bookingReference || appointment._id;
+
+    const transactionId =
+      appointment.transactionId ||
+      appointment.stripePaymentIntentId ||
+      "Not available";
+
+    // Header
+    pdf.setFontSize(24);
+    pdf.setTextColor(13, 148, 136);
+    pdf.setFont("helvetica", "bold");
+    pdf.text("CareSync", 20, 25);
+
+    pdf.setFontSize(10);
+    pdf.setTextColor(100, 116, 139);
+    pdf.setFont("helvetica", "normal");
+    pdf.text("Next-Gen Telehealth & Specialist Care", 20, 33);
+
+    pdf.setDrawColor(226, 232, 240);
+    pdf.line(20, 42, 190, 42);
+
+    // Receipt title
+    pdf.setFontSize(18);
+    pdf.setTextColor(15, 23, 42);
+    pdf.setFont("helvetica", "bold");
+    pdf.text("PAYMENT RECEIPT", 20, 58);
+
+    pdf.setFontSize(10);
+    pdf.setTextColor(100, 116, 139);
+    pdf.setFont("helvetica", "normal");
+    pdf.text(`Receipt Date: ${new Date().toLocaleDateString("en-GB")}`, 20, 67);
+
+    // Payment status
+    pdf.setFillColor(220, 252, 231);
+    pdf.roundedRect(145, 50, 45, 12, 3, 3, "F");
+
+    pdf.setFontSize(9);
+    pdf.setTextColor(21, 128, 61);
+    pdf.setFont("helvetica", "bold");
+    pdf.text("PAID", 167.5, 57.5, { align: "center" });
+
+    // Appointment information
+    pdf.setFontSize(12);
+    pdf.setTextColor(15, 23, 42);
+    pdf.setFont("helvetica", "bold");
+    pdf.text("Appointment Details", 20, 88);
+
+    pdf.setDrawColor(226, 232, 240);
+    pdf.line(20, 94, 190, 94);
+
+    const details = [
+      ["Specialist", appointment.doctor?.name || "Specialist"],
+      ["Specialty", appointment.doctor?.specialty || "Consultation"],
+      ["Appointment Date", formatDate(appointment.appointmentDate)],
+      ["Time Slot", appointment.timeSlot || "Not specified"],
+      ["Consultation Type", appointment.consultationType || "Not specified"],
+      ["Appointment Status", appointment.status || "Not specified"],
+    ];
+
+    let y = 106;
+
+    details.forEach(([label, value]) => {
+      pdf.setFontSize(10);
+      pdf.setFont("helvetica", "normal");
+      pdf.setTextColor(100, 116, 139);
+      pdf.text(label, 20, y);
+
+      pdf.setFont("helvetica", "bold");
+      pdf.setTextColor(30, 41, 59);
+      pdf.text(value, 100, y);
+
+      y += 12;
+    });
+
+    // Payment information
+    y += 8;
+
+    pdf.setFontSize(12);
+    pdf.setTextColor(15, 23, 42);
+    pdf.setFont("helvetica", "bold");
+    pdf.text("Payment Details", 20, y);
+
+    y += 8;
+
+    pdf.setDrawColor(226, 232, 240);
+    pdf.line(20, y, 190, y);
+
+    y += 12;
+
+    pdf.setFontSize(10);
+    pdf.setFont("helvetica", "normal");
+    pdf.setTextColor(100, 116, 139);
+    pdf.text("Booking Reference", 20, y);
+
+    pdf.setTextColor(30, 41, 59);
+    pdf.setFont("helvetica", "bold");
+    pdf.text(bookingReference, 100, y);
+
+    y += 12;
+
+    pdf.setFont("helvetica", "normal");
+    pdf.setTextColor(100, 116, 139);
+    pdf.text("Transaction ID", 20, y);
+
+    pdf.setFont("helvetica", "bold");
+    pdf.setTextColor(30, 41, 59);
+
+    const transactionLines = pdf.splitTextToSize(transactionId, 85);
+    pdf.text(transactionLines, 100, y);
+
+    y += Math.max(12, transactionLines.length * 5 + 5);
+
+    // Total amount
+    pdf.setFillColor(240, 253, 250);
+    pdf.roundedRect(20, y, 170, 22, 3, 3, "F");
+
+    pdf.setFontSize(11);
+    pdf.setTextColor(15, 23, 42);
+    pdf.setFont("helvetica", "bold");
+    pdf.text("Total Amount Paid", 27, y + 14);
+
+    pdf.setFontSize(16);
+    pdf.setTextColor(13, 148, 136);
+    pdf.text(
+      `BDT ${appointment.consultationFee.toLocaleString("en-US")}`,
+      183,
+      y + 14,
+      { align: "right" }
+    );
+
+    // Footer
+    pdf.setFontSize(9);
+    pdf.setTextColor(100, 116, 139);
+    pdf.setFont("helvetica", "normal");
+    pdf.text("Thank you for choosing CareSync.", 105, 270, {
+      align: "center",
+    });
+
+    pdf.text(
+      "This document is a payment receipt generated by CareSync.",
+      105,
+      277,
+      { align: "center" }
+    );
+
+    pdf.save(`CareSync-Receipt-${appointment._id.slice(-8)}.pdf`);
   };
 
   return (
@@ -111,10 +268,11 @@ export default function PatientPaymentsPage() {
           </h1>
 
           <p className="mt-2 text-slate-500 dark:text-slate-400">
-            Review the payment status of your consultations.
+            Review your consultation payments and download receipts.
           </p>
         </div>
 
+        {/* Summary Cards */}
         <div className="mt-8 grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
           <SummaryCard
             title="Total Paid"
@@ -138,6 +296,7 @@ export default function PatientPaymentsPage() {
           />
         </div>
 
+        {/* Payment Records */}
         <section className="mt-8 rounded-2xl border border-slate-100 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-[#0b1930]">
           <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
             <div>
@@ -192,7 +351,7 @@ export default function PatientPaymentsPage() {
             </div>
           ) : (
             <div className="mt-6 overflow-x-auto">
-              <table className="w-full min-w-[700px] text-left">
+              <table className="w-full min-w-[850px] text-left">
                 <thead>
                   <tr className="border-b border-slate-100 text-xs uppercase tracking-wider text-slate-400 dark:border-slate-700">
                     <th className="px-4 py-4 font-semibold">Specialist</th>
@@ -200,6 +359,7 @@ export default function PatientPaymentsPage() {
                     <th className="px-4 py-4 font-semibold">Consultation</th>
                     <th className="px-4 py-4 font-semibold">Amount</th>
                     <th className="px-4 py-4 font-semibold">Payment Status</th>
+                    <th className="px-4 py-4 font-semibold">Receipt</th>
                   </tr>
                 </thead>
 
@@ -251,6 +411,22 @@ export default function PatientPaymentsPage() {
                           {payment.paymentStatus}
                         </span>
                       </td>
+
+                      <td className="px-4 py-5">
+                        {payment.paymentStatus === "Paid" ? (
+                          <button
+                            onClick={() => downloadReceipt(payment)}
+                            className="inline-flex items-center gap-2 rounded-lg bg-teal-600 px-3 py-2 text-xs font-semibold text-white transition hover:bg-teal-700"
+                          >
+                            <Download size={15} />
+                            Download
+                          </button>
+                        ) : (
+                          <span className="text-xs text-slate-400">
+                            Not available
+                          </span>
+                        )}
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -259,6 +435,7 @@ export default function PatientPaymentsPage() {
           )}
         </section>
 
+        {/* Information */}
         <div className="mt-6 flex items-start gap-3 rounded-xl border border-blue-100 bg-blue-50 p-4 dark:border-blue-900/50 dark:bg-blue-950/30">
           <CreditCard
             className="mt-0.5 shrink-0 text-blue-600 dark:text-blue-400"
@@ -266,9 +443,9 @@ export default function PatientPaymentsPage() {
           />
 
           <p className="text-sm leading-6 text-blue-800 dark:text-blue-300">
-            These records currently reflect appointment payment statuses.
-            Gateway transaction IDs and downloadable receipts will be added
-            when we implement payment integration.
+            PDF receipts are available for successful payments only. Each
+            receipt includes the appointment and payment information returned
+            by the CareSync server.
           </p>
         </div>
       </div>

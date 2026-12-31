@@ -1,3 +1,4 @@
+
 "use client";
 
 import { Suspense, useEffect, useState } from "react";
@@ -14,7 +15,9 @@ import {
   GraduationCap,
   ArrowLeft,
   Stethoscope,
+  Heart,
 } from "lucide-react";
+import { toast } from "sonner";
 
 const API_URL = "http://localhost:5000/api";
 
@@ -60,6 +63,9 @@ function DoctorProfileContent() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
+  const [isSaved, setIsSaved] = useState(false);
+  const [saving, setSaving] = useState(false);
+
   const [appointmentDate, setAppointmentDate] = useState("");
   const [timeSlot, setTimeSlot] = useState("");
   const [consultationType, setConsultationType] = useState("Online");
@@ -90,6 +96,19 @@ function DoctorProfileContent() {
         }
 
         setDoctor(data.doctor);
+
+        // Check whether the doctor is already saved
+        const savedResponse = await fetch(
+          `${API_URL}/doctors/saved/${id}`,
+          {
+            credentials: "include",
+          }
+        );
+
+        if (savedResponse.ok) {
+          const savedData = await savedResponse.json();
+          setIsSaved(savedData.saved);
+        }
       } catch (err) {
         setError(
           err instanceof Error ? err.message : "Failed to load doctor."
@@ -102,7 +121,56 @@ function DoctorProfileContent() {
     if (id) fetchDoctor();
   }, [id]);
 
-  const handleBooking = async (event: React.FormEvent<HTMLFormElement>) => {
+  // Save or remove doctor from wishlist
+  const handleToggleSaved = async () => {
+    setSaving(true);
+
+    try {
+      const response = await fetch(
+        `${API_URL}/doctors/saved/${id}`,
+        {
+          method: "POST",
+          credentials: "include",
+        }
+      );
+
+      const data = await response.json();
+
+      if (response.status === 401) {
+        toast.error("Please log in to save specialists.");
+        router.push("/login");
+        return;
+      }
+
+      if (response.status === 403) {
+        toast.error("Only patients can save specialists.");
+        return;
+      }
+
+      if (!response.ok) {
+        throw new Error(
+          data.message || "Failed to update saved specialists."
+        );
+      }
+
+      setIsSaved(data.saved);
+      toast.success(data.message);
+
+    } catch (err) {
+      toast.error(
+        err instanceof Error
+          ? err.message
+          : "Something went wrong."
+      );
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  // Book appointment
+  const handleBooking = async (
+    event: React.FormEvent<HTMLFormElement>
+  ) => {
     event.preventDefault();
 
     if (!appointmentDate || !timeSlot) {
@@ -134,12 +202,15 @@ function DoctorProfileContent() {
       const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(data.message || "Appointment booking failed.");
+        throw new Error(
+          data.message || "Appointment booking failed."
+        );
       }
 
       setSuccess(true);
       setMessage("Your appointment has been booked successfully!");
       setTimeSlot("");
+
     } catch (err) {
       setMessage(
         err instanceof Error
@@ -214,6 +285,7 @@ function DoctorProfileContent() {
                 <span className="rounded-full bg-teal-50 px-4 py-2 text-xs font-bold text-teal-700">
                   {doctor.specialty}
                 </span>
+
                 <span className="flex items-center gap-1 rounded-full bg-blue-50 px-4 py-2 text-xs font-bold text-blue-700">
                   <ShieldCheck size={14} />
                   Verified Specialist
@@ -246,10 +318,38 @@ function DoctorProfileContent() {
                     : "No reviews yet"}
                 </span>
               </div>
+
+              {/* Save Specialist Button */}
+              <div className="mt-6">
+                <button
+                  type="button"
+                  onClick={handleToggleSaved}
+                  disabled={saving}
+                  className={`flex items-center gap-2 rounded-xl border px-5 py-3 text-sm font-bold transition disabled:opacity-60 ${
+                    isSaved
+                      ? "border-rose-200 bg-rose-50 text-rose-600 hover:bg-rose-100"
+                      : "border-teal-200 bg-white text-teal-700 hover:bg-teal-50"
+                  }`}
+                >
+                  <Heart
+                    size={18}
+                    className={isSaved ? "fill-current" : ""}
+                  />
+
+                  {saving
+                    ? "Updating..."
+                    : isSaved
+                      ? "Saved Specialist"
+                      : "Save Specialist"}
+                </button>
+              </div>
             </div>
 
             <div className="rounded-2xl bg-teal-50 p-6">
-              <p className="text-sm text-slate-500">Consultation fee</p>
+              <p className="text-sm text-slate-500">
+                Consultation fee
+              </p>
+
               <p className="mt-2 text-3xl font-extrabold text-teal-700">
                 ৳{doctor.consultationFee}
               </p>
@@ -279,7 +379,9 @@ function DoctorProfileContent() {
               <div className="flex gap-4">
                 <GraduationCap className="text-teal-600" size={23} />
                 <div>
-                  <h3 className="font-bold text-slate-800">Qualifications</h3>
+                  <h3 className="font-bold text-slate-800">
+                    Qualifications
+                  </h3>
                   <p className="mt-1 text-slate-500">
                     {doctor.qualifications?.join(", ")}
                   </p>
@@ -301,15 +403,21 @@ function DoctorProfileContent() {
               <div className="flex gap-4">
                 <MapPin className="text-teal-600" size={23} />
                 <div>
-                  <h3 className="font-bold text-slate-800">Location</h3>
-                  <p className="mt-1 text-slate-500">{doctor.location}</p>
+                  <h3 className="font-bold text-slate-800">
+                    Location
+                  </h3>
+                  <p className="mt-1 text-slate-500">
+                    {doctor.location}
+                  </p>
                 </div>
               </div>
 
               <div className="flex gap-4">
                 <Stethoscope className="text-teal-600" size={23} />
                 <div>
-                  <h3 className="font-bold text-slate-800">Languages</h3>
+                  <h3 className="font-bold text-slate-800">
+                    Languages
+                  </h3>
                   <p className="mt-1 text-slate-500">
                     {doctor.languages?.join(", ") || "Not specified"}
                   </p>
@@ -322,6 +430,7 @@ function DoctorProfileContent() {
         <aside className="h-fit rounded-3xl bg-white p-7 shadow-sm">
           <div className="flex items-center gap-3">
             <CalendarDays className="text-teal-600" size={25} />
+
             <h2 className="text-xl font-extrabold text-slate-900">
               Book Appointment
             </h2>
@@ -422,6 +531,7 @@ function DoctorProfileContent() {
                 <span className="text-sm text-slate-500">
                   Consultation fee
                 </span>
+
                 <span className="font-extrabold text-slate-900">
                   ৳{doctor.consultationFee}
                 </span>

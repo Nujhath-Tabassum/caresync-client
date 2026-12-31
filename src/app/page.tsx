@@ -21,6 +21,8 @@ import {
   Clock,
   Sparkles,
   MessageCircle,
+  ChevronLeft,
+  ChevronRight,
 } from "lucide-react";
 
 interface Doctor {
@@ -106,25 +108,57 @@ const steps = [
   },
 ];
 
+const testimonials = [
+  {
+    name: "Demo Patient 1",
+    role: "Sample Patient",
+    rating: 5,
+    message:
+      "The appointment booking process was simple and convenient. I could explore specialists and manage my appointment in one place.",
+  },
+  {
+    name: "Demo Patient 2",
+    role: "Sample Patient",
+    rating: 5,
+    message:
+      "CareSync makes it easier to find specialist information and explore available appointment options.",
+  },
+  {
+    name: "Demo Patient 3",
+    role: "Sample Patient",
+    rating: 4,
+    message:
+      "Having appointment information and healthcare guidance together makes navigating the platform straightforward.",
+  },
+];
+
 export default function Home() {
   const [doctors, setDoctors] = useState<Doctor[]>([]);
   const [doctorsLoading, setDoctorsLoading] = useState(true);
+  const [totalDoctors, setTotalDoctors] = useState(0);
+  const [verifiedDoctors, setVerifiedDoctors] = useState(0);
+  const [currentTestimonial, setCurrentTestimonial] = useState(0);
 
+  // Fetch featured doctors and homepage statistics
   useEffect(() => {
     const fetchDoctors = async () => {
       try {
         const response = await fetch(
-          "http://localhost:5000/api/doctors?limit=3&sort=rating"
+          "http://localhost:5000/api/doctors?limit=100&sort=rating"
         );
 
         const data = await response.json();
 
         if (response.ok && data.success) {
-          setDoctors(
-            (data.doctors || [])
-              .filter((doctor: Doctor) => doctor.isVerified)
-              .slice(0, 3)
+          const allDoctors: Doctor[] = data.doctors || [];
+
+          const verified = allDoctors.filter(
+            (doctor) => doctor.isVerified
           );
+
+          setTotalDoctors(data.totalDoctors || allDoctors.length);
+          setVerifiedDoctors(verified.length);
+          setDoctors(verified.slice(0, 3));
         }
       } catch (error) {
         console.error("Failed to fetch featured doctors:", error);
@@ -135,6 +169,29 @@ export default function Home() {
 
     fetchDoctors();
   }, []);
+
+  // Automatically change testimonials every five seconds
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setCurrentTestimonial(
+        (current) => (current + 1) % testimonials.length
+      );
+    }, 5000);
+
+    return () => clearInterval(interval);
+  }, []);
+
+  const previousTestimonial = () => {
+    setCurrentTestimonial((current) =>
+      current === 0 ? testimonials.length - 1 : current - 1
+    );
+  };
+
+  const nextTestimonial = () => {
+    setCurrentTestimonial(
+      (current) => (current + 1) % testimonials.length
+    );
+  };
 
   return (
     <main className="overflow-hidden bg-white text-slate-900">
@@ -563,9 +620,9 @@ export default function Home() {
                         fill="#FBBF24"
                         className="text-amber-400"
                       />
-                      {doctor.averageRating.toFixed(1)}
+                      {(doctor.averageRating || 0).toFixed(1)}
                       <span className="text-xs font-normal text-slate-400">
-                        ({doctor.totalReviews})
+                        ({doctor.totalReviews || 0})
                       </span>
                     </span>
                   </div>
@@ -598,45 +655,175 @@ export default function Home() {
         )}
       </section>
 
-      {/* TRUST */}
+      {/* TRUST METRICS */}
       <section className="px-6 pb-24">
-        <div className="mx-auto max-w-7xl rounded-3xl border border-teal-100 bg-[#f0faf8] px-8 py-12 md:px-16">
-          <div className="grid gap-10 md:grid-cols-3">
-            <div className="flex items-start gap-4">
-              <ShieldCheck className="mt-1 text-teal-600" size={30} />
+        <div className="mx-auto max-w-7xl rounded-3xl border border-teal-100 bg-[#f0faf8] px-8 py-14 md:px-16">
+          <div className="text-center">
+            <p className="text-sm font-bold uppercase tracking-[0.2em] text-teal-600">
+              CareSync at a glance
+            </p>
+
+            <h2 className="mt-4 text-3xl font-extrabold md:text-4xl">
+              Healthcare, made more accessible.
+            </h2>
+          </div>
+
+          <div className="mt-12 grid gap-10 text-center sm:grid-cols-2 lg:grid-cols-4">
+            <div>
+              <Stethoscope
+                size={30}
+                className="mx-auto text-teal-600"
+              />
+
+              <p className="mt-4 text-4xl font-extrabold text-slate-900">
+                {totalDoctors}+
+              </p>
+
+              <p className="mt-2 text-sm font-medium text-slate-500">
+                Specialist profiles
+              </p>
+            </div>
+
+            <div>
+              <ShieldCheck
+                size={30}
+                className="mx-auto text-teal-600"
+              />
+
+              <p className="mt-4 text-4xl font-extrabold text-slate-900">
+                {verifiedDoctors}+
+              </p>
+
+              <p className="mt-2 text-sm font-medium text-slate-500">
+                Verified specialists in results
+              </p>
+            </div>
+
+            <div>
+              <HeartPulse
+                size={30}
+                className="mx-auto text-teal-600"
+              />
+
+              <p className="mt-4 text-4xl font-extrabold text-slate-900">
+                {departments.length}
+              </p>
+
+              <p className="mt-2 text-sm font-medium text-slate-500">
+                Medical departments
+              </p>
+            </div>
+
+            <div>
+              <CalendarCheck
+                size={30}
+                className="mx-auto text-teal-600"
+              />
+
+              <p className="mt-4 text-4xl font-extrabold text-slate-900">
+                {steps.length}
+              </p>
+
+              <p className="mt-2 text-sm font-medium text-slate-500">
+                Simple booking steps
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* TESTIMONIAL SLIDER */}
+      <section className="bg-[#f6faf9] px-6 py-24">
+        <div className="mx-auto max-w-7xl">
+          <div className="text-center">
+            <p className="text-sm font-bold uppercase tracking-[0.2em] text-teal-600">
+              Patient experiences
+            </p>
+
+            <h2 className="mt-4 text-3xl font-extrabold md:text-5xl">
+              What patients value.
+            </h2>
+
+            <p className="mt-4 text-slate-500">
+              A preview of feedback that can be shared through CareSync.
+            </p>
+
+            <span className="mt-4 inline-block rounded-full bg-amber-50 px-4 py-2 text-xs font-semibold text-amber-700">
+              Sample testimonials — demonstration content
+            </span>
+          </div>
+
+          <div className="mx-auto mt-14 max-w-3xl rounded-3xl border border-slate-100 bg-white p-8 shadow-lg md:p-12">
+            <div className="flex gap-1">
+              {Array.from({
+                length: testimonials[currentTestimonial].rating,
+              }).map((_, index) => (
+                <Star
+                  key={index}
+                  size={20}
+                  fill="currentColor"
+                  className="text-amber-400"
+                />
+              ))}
+            </div>
+
+            <p className="mt-8 text-xl leading-9 text-slate-700 md:text-2xl">
+              &ldquo;{testimonials[currentTestimonial].message}&rdquo;
+            </p>
+
+            <div className="mt-9 flex items-center justify-between border-t border-slate-100 pt-7">
               <div>
-                <h3 className="font-bold">Verified professionals</h3>
-                <p className="mt-2 text-sm leading-6 text-slate-500">
-                  Specialist profiles are subject to verification.
+                <h3 className="font-bold text-slate-900">
+                  {testimonials[currentTestimonial].name}
+                </h3>
+
+                <p className="mt-1 text-sm text-slate-500">
+                  {testimonials[currentTestimonial].role}
                 </p>
+              </div>
+
+              <div className="flex gap-3">
+                <button
+                  type="button"
+                  aria-label="Previous testimonial"
+                  onClick={previousTestimonial}
+                  className="flex h-11 w-11 items-center justify-center rounded-full border border-slate-200 text-slate-600 transition hover:border-teal-600 hover:bg-teal-600 hover:text-white"
+                >
+                  <ChevronLeft size={20} />
+                </button>
+
+                <button
+                  type="button"
+                  aria-label="Next testimonial"
+                  onClick={nextTestimonial}
+                  className="flex h-11 w-11 items-center justify-center rounded-full border border-slate-200 text-slate-600 transition hover:border-teal-600 hover:bg-teal-600 hover:text-white"
+                >
+                  <ChevronRight size={20} />
+                </button>
               </div>
             </div>
 
-            <div className="flex items-start gap-4">
-              <CalendarCheck className="mt-1 text-teal-600" size={30} />
-              <div>
-                <h3 className="font-bold">Convenient booking</h3>
-                <p className="mt-2 text-sm leading-6 text-slate-500">
-                  Manage appointments through one platform.
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-start gap-4">
-              <HeartPulse className="mt-1 text-teal-600" size={30} />
-              <div>
-                <h3 className="font-bold">Connected healthcare</h3>
-                <p className="mt-2 text-sm leading-6 text-slate-500">
-                  Keep your healthcare journey organized.
-                </p>
-              </div>
+            <div className="mt-7 flex justify-center gap-2">
+              {testimonials.map((testimonial, index) => (
+                <button
+                  key={testimonial.name}
+                  type="button"
+                  aria-label={`Show testimonial ${index + 1}`}
+                  onClick={() => setCurrentTestimonial(index)}
+                  className={`h-2.5 rounded-full transition-all ${
+                    currentTestimonial === index
+                      ? "w-8 bg-teal-600"
+                      : "w-2.5 bg-slate-200"
+                  }`}
+                />
+              ))}
             </div>
           </div>
         </div>
       </section>
 
       {/* CTA */}
-      <section id="about" className="px-6 pb-24">
+      <section id="about" className="px-6 pb-24 pt-24">
         <div className="relative mx-auto max-w-7xl overflow-hidden rounded-[2.5rem] bg-slate-950 px-8 py-20 text-center">
           <div className="absolute -left-20 -top-20 h-72 w-72 rounded-full bg-teal-500/20 blur-3xl" />
           <div className="absolute -bottom-32 -right-20 h-80 w-80 rounded-full bg-violet-500/20 blur-3xl" />

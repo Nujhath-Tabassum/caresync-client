@@ -27,8 +27,24 @@ export default function RootLayout({
   return (
     <html
       lang="en"
+      suppressHydrationWarning
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
+      <head>
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `
+              try {
+                const theme = localStorage.getItem("caresync-theme");
+                if (theme === "dark") {
+                  document.documentElement.classList.add("dark");
+                }
+              } catch (error) {}
+            `,
+          }}
+        />
+      </head>
+
       <body className="flex min-h-full flex-col">
         <Providers>{children}</Providers>
       </body>
