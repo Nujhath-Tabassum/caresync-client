@@ -44,9 +44,12 @@ export default function LoginPage() {
 
       // AuthContext updates the user after successful login.
       // Retrieve the role from the authenticated account.
-      const response = await fetch("http://localhost:5000/api/auth/me", {
-        credentials: "include",
-      });
+      const API_URL =
+    process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api";
+
+  const response = await fetch(`${API_URL}/auth/me`, {
+    credentials: "include",
+  });
 
       const data = await response.json();
 
@@ -69,9 +72,12 @@ export default function LoginPage() {
     try {
       await googleLogin(credential);
 
-      const response = await fetch("http://localhost:5000/api/auth/me", {
-        credentials: "include",
-      });
+      const API_URL =
+    process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api";
+
+  const response = await fetch(`${API_URL}/auth/me`, {
+    credentials: "include",
+  });
 
       const data = await response.json();
 
