@@ -21,12 +21,25 @@ import DashboardSidebar from "@/components/dashboard/dashboard-sidebar";
 const API_URL =
   process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api";
 
+interface DoctorProfile {
+  specialty?: string;
+  qualifications?: string[];
+  experience?: number;
+  consultationFee?: number;
+  location?: string;
+  hospital?: string;
+  bio?: string;
+  languages?: string[];
+}
+
 export default function OperatorProfilePage() {
   const router = useRouter();
 
   const [loading, setLoading] = useState(false);
   const [checkingStatus, setCheckingStatus] = useState(true);
+
   const [applicationStatus, setApplicationStatus] = useState("");
+  const [hasProfile, setHasProfile] = useState(false);
 
   const [formData, setFormData] = useState({
     specialty: "",
@@ -39,10 +52,11 @@ export default function OperatorProfilePage() {
     languages: "English",
   });
 
+  // Check whether the Operator has already submitted a profile
   useEffect(() => {
-    const checkApplicationStatus = async () => {
+    const fetchProfessionalProfile = async () => {
       try {
-        const response = await fetch(`${API_URL}/auth/me`, {
+        const response = await fetch(`${API_URL}/doctors/my-profile`, {
           method: "GET",
           credentials: "include",
           cache: "no-store",
@@ -50,34 +64,65 @@ export default function OperatorProfilePage() {
 
         const data = await response.json();
 
-        if (!response.ok) {
-          throw new Error(data.message || "Unable to check application status.");
+        if (!response.ok || !data.success) {
+          throw new Error(
+            data.message || "Unable to load professional profile."
+          );
         }
 
-        const user = data.user || data.data?.user || data.data || data;
+        const doctor: DoctorProfile | null = data.doctorProfile;
 
-        setApplicationStatus(user.applicationStatus || "");
+        setHasProfile(data.hasProfile === true);
+        setApplicationStatus(data.applicationStatus || "");
+
+        // Populate existing information when a profile already exists
+        if (doctor) {
+          setFormData({
+            specialty: doctor.specialty || "",
+            qualifications: doctor.qualifications?.join(", ") || "",
+            experience:
+              doctor.experience !== undefined
+                ? String(doctor.experience)
+                : "",
+            consultationFee:
+              doctor.consultationFee !== undefined
+                ? String(doctor.consultationFee)
+                : "",
+            location: doctor.location || "",
+            hospital: doctor.hospital || "",
+            bio: doctor.bio || "",
+            languages: doctor.languages?.join(", ") || "English",
+          });
+        }
       } catch (error) {
-        console.error("Application status error:", error);
+        console.error("Professional profile error:", error);
+
+        toast.error(
+          error instanceof Error
+            ? error.message
+            : "Unable to load professional profile."
+        );
       } finally {
         setCheckingStatus(false);
       }
     };
 
-    checkApplicationStatus();
+    fetchProfessionalProfile();
   }, []);
 
+  // Pending only locks the form if a profile has already been submitted.
+  // Approved applications are always locked.
   const isLocked =
-    applicationStatus === "Pending" ||
-    applicationStatus === "Approved";
+    applicationStatus === "Approved" ||
+    (hasProfile && applicationStatus === "Pending");
 
   const handleChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
   ) => {
-    setFormData({
-      ...formData,
+    setFormData((previous) => ({
+      ...previous,
       [e.target.name]: e.target.value,
-    });
+    }));
   };
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -93,6 +138,14 @@ export default function OperatorProfilePage() {
       !formData.location.trim()
     ) {
       toast.error("Please complete all required fields.");
+      return;
+    }
+
+    if (
+      Number(formData.experience) < 0 ||
+      Number(formData.consultationFee) < 0
+    ) {
+      toast.error("Experience and consultation fee cannot be negative.");
       return;
     }
 
@@ -133,10 +186,12 @@ export default function OperatorProfilePage() {
         throw new Error(data.message || "Profile submission failed.");
       }
 
+      setHasProfile(true);
       setApplicationStatus("Pending");
 
       toast.success(
-        data.message || "Profile submitted successfully for Admin approval!"
+        data.message ||
+          "Profile submitted successfully for Admin approval!"
       );
 
       router.refresh();
@@ -165,7 +220,6 @@ export default function OperatorProfilePage() {
 
       <main className="min-h-screen px-5 py-8 pt-24 md:ml-64 md:px-10 md:pt-10">
         <div className="mx-auto max-w-4xl">
-
           <div className="mb-8">
             <p className="mb-2 text-sm font-medium text-teal-600 dark:text-teal-400">
               Operator Dashboard
@@ -185,7 +239,7 @@ export default function OperatorProfilePage() {
             className={`mb-6 rounded-2xl border p-5 ${
               applicationStatus === "Approved"
                 ? "border-green-200 bg-green-50 dark:border-green-900/40 dark:bg-green-900/20"
-                : applicationStatus === "Pending"
+                : hasProfile && applicationStatus === "Pending"
                   ? "border-amber-200 bg-amber-50 dark:border-amber-900/40 dark:bg-amber-900/20"
                   : applicationStatus === "Rejected"
                     ? "border-red-200 bg-red-50 dark:border-red-900/40 dark:bg-red-900/20"
@@ -193,8 +247,9 @@ export default function OperatorProfilePage() {
             }`}
           >
             <div className="flex items-start gap-3">
-              {applicationStatus === "Approved" ||
-              applicationStatus === "Pending" ? (
+              {hasProfile &&
+              (applicationStatus === "Approved" ||
+                applicationStatus === "Pending") ? (
                 <CheckCircle2
                   className="mt-1 shrink-0 text-teal-600 dark:text-teal-400"
                   size={21}
@@ -210,21 +265,21 @@ export default function OperatorProfilePage() {
                 <h2 className="font-semibold text-slate-900 dark:text-white">
                   {applicationStatus === "Approved"
                     ? "Application Approved"
-                    : applicationStatus === "Pending"
+                    : hasProfile && applicationStatus === "Pending"
                       ? "Application Awaiting Approval"
                       : applicationStatus === "Rejected"
                         ? "Application Rejected"
-                        : "Admin Verification Required"}
+                        : "Complete Your Professional Profile"}
                 </h2>
 
                 <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
                   {applicationStatus === "Approved"
                     ? "Your professional profile has been approved by the Admin."
-                    : applicationStatus === "Pending"
-                      ? "Your professional profile has been submitted. You cannot submit it again while the Admin reviews your application."
+                    : hasProfile && applicationStatus === "Pending"
+                      ? "Your professional profile has been submitted. Please wait while the Admin reviews your application."
                       : applicationStatus === "Rejected"
-                        ? "Your application was rejected. You can update your professional information and submit it again."
-                        : "Submit accurate professional details. Your profile will remain unpublished until an Admin verifies it."}
+                        ? "Your application was rejected. Update your professional information and submit it again."
+                        : "You have registered as an Operator but have not submitted your professional profile yet. Complete the form below to request Admin approval."}
                 </p>
               </div>
             </div>
@@ -256,6 +311,7 @@ export default function OperatorProfilePage() {
                   placeholder="e.g. Cardiology"
                   className={`${inputClass} pl-10`}
                   required
+                  disabled={isLocked || checkingStatus}
                 />
               </div>
             </div>
@@ -278,6 +334,7 @@ export default function OperatorProfilePage() {
                   placeholder="e.g. MBBS, FCPS"
                   className={`${inputClass} pl-10`}
                   required
+                  disabled={isLocked || checkingStatus}
                 />
               </div>
             </div>
@@ -297,6 +354,7 @@ export default function OperatorProfilePage() {
                   placeholder="e.g. 5"
                   className={inputClass}
                   required
+                  disabled={isLocked || checkingStatus}
                 />
               </div>
 
@@ -320,15 +378,14 @@ export default function OperatorProfilePage() {
                     placeholder="e.g. 800"
                     className={`${inputClass} pl-10`}
                     required
+                    disabled={isLocked || checkingStatus}
                   />
                 </div>
               </div>
             </div>
 
             <div>
-              <label className={labelClass}>
-                Location *
-              </label>
+              <label className={labelClass}>Location *</label>
 
               <div className="relative">
                 <MapPin
@@ -343,14 +400,13 @@ export default function OperatorProfilePage() {
                   placeholder="e.g. Sylhet, Bangladesh"
                   className={`${inputClass} pl-10`}
                   required
+                  disabled={isLocked || checkingStatus}
                 />
               </div>
             </div>
 
             <div>
-              <label className={labelClass}>
-                Hospital / Clinic
-              </label>
+              <label className={labelClass}>Hospital / Clinic</label>
 
               <div className="relative">
                 <Building2
@@ -364,14 +420,13 @@ export default function OperatorProfilePage() {
                   onChange={handleChange}
                   placeholder="Hospital or clinic name"
                   className={`${inputClass} pl-10`}
+                  disabled={isLocked || checkingStatus}
                 />
               </div>
             </div>
 
             <div>
-              <label className={labelClass}>
-                Languages
-              </label>
+              <label className={labelClass}>Languages</label>
 
               <div className="relative">
                 <Languages
@@ -385,14 +440,13 @@ export default function OperatorProfilePage() {
                   onChange={handleChange}
                   placeholder="English, Bengali"
                   className={`${inputClass} pl-10`}
+                  disabled={isLocked || checkingStatus}
                 />
               </div>
             </div>
 
             <div>
-              <label className={labelClass}>
-                Professional Bio
-              </label>
+              <label className={labelClass}>Professional Bio</label>
 
               <div className="relative">
                 <FileText
@@ -407,6 +461,7 @@ export default function OperatorProfilePage() {
                   rows={5}
                   placeholder="Write a short professional biography..."
                   className={`${inputClass} resize-none pl-10`}
+                  disabled={isLocked || checkingStatus}
                 />
               </div>
             </div>
@@ -419,22 +474,22 @@ export default function OperatorProfilePage() {
               {checkingStatus ? (
                 <>
                   <Loader2 className="animate-spin" size={18} />
-                  Checking Application...
+                  Checking Profile...
                 </>
               ) : loading ? (
                 <>
                   <Loader2 className="animate-spin" size={18} />
                   Submitting...
                 </>
-              ) : applicationStatus === "Pending" ? (
-                <>
-                  <CheckCircle2 size={18} />
-                  Submitted — Awaiting Approval
-                </>
               ) : applicationStatus === "Approved" ? (
                 <>
                   <CheckCircle2 size={18} />
                   Application Approved
+                </>
+              ) : hasProfile && applicationStatus === "Pending" ? (
+                <>
+                  <CheckCircle2 size={18} />
+                  Submitted — Awaiting Approval
                 </>
               ) : (
                 <>
