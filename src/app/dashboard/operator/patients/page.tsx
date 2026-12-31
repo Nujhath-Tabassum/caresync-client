@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect, useState } from "react";
@@ -12,6 +11,8 @@ import {
   Video,
   MapPin,
   ClipboardList,
+  CheckCircle2,
+  XCircle,
 } from "lucide-react";
 import { toast } from "sonner";
 import DashboardSidebar from "@/components/dashboard/dashboard-sidebar";
@@ -42,37 +43,93 @@ export default function OperatorPatientsPage() {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("All");
+  const [updatingId, setUpdatingId] = useState<string | null>(null);
+
+  const fetchPatients = async () => {
+    try {
+      const response = await fetch(
+        `${API_URL}/appointments/operator/patients`,
+        {
+          credentials: "include",
+          cache: "no-store",
+        }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || "Failed to load patients.");
+      }
+
+      setAppointments(data.appointments || []);
+    } catch (error) {
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "Failed to load patients."
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
 
   useEffect(() => {
-    const fetchPatients = async () => {
-      try {
-        const response = await fetch(
-          `${API_URL}/appointments/operator/patients`,
-          {
-            credentials: "include",
-          }
-        );
-
-        const data = await response.json();
-
-        if (!response.ok) {
-          throw new Error(data.message || "Failed to load patients.");
-        }
-
-        setAppointments(data.appointments || []);
-      } catch (error) {
-        toast.error(
-          error instanceof Error
-            ? error.message
-            : "Failed to load patients."
-        );
-      } finally {
-        setLoading(false);
-      }
-    };
-
     fetchPatients();
   }, []);
+
+  // Confirm or reject an appointment
+  const handleAppointmentStatus = async (
+    appointmentId: string,
+    status: "Confirmed" | "Cancelled"
+  ) => {
+    if (updatingId) return;
+
+    try {
+      setUpdatingId(appointmentId);
+
+      const response = await fetch(
+        `${API_URL}/appointments/operator/${appointmentId}/status`,
+        {
+          method: "PATCH",
+          credentials: "include",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ status }),
+        }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok || !data.success) {
+        throw new Error(
+          data.message || "Failed to update appointment status."
+        );
+      }
+
+      setAppointments((previousAppointments) =>
+        previousAppointments.map((appointment) =>
+          appointment._id === appointmentId
+            ? { ...appointment, status }
+            : appointment
+        )
+      );
+
+      toast.success(
+        status === "Confirmed"
+          ? "Appointment confirmed successfully!"
+          : "Appointment rejected successfully."
+      );
+    } catch (error) {
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "Something went wrong."
+      );
+    } finally {
+      setUpdatingId(null);
+    }
+  };
 
   const filteredAppointments = appointments.filter((appointment) => {
     const patientName = appointment.patient?.name || "";
@@ -93,7 +150,7 @@ export default function OperatorPatientsPage() {
       case "Confirmed":
         return "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400";
       case "Pending":
-        return "bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-400";
+        return "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400";
       case "Completed":
         return "bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400";
       case "Cancelled":
@@ -120,31 +177,36 @@ export default function OperatorPatientsPage() {
   ).length;
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-[#071226]">
+    <div className="min-h-screen bg-[#f0faf8] dark:bg-[#071226]">
       <DashboardSidebar role="operator" />
 
-      <main className="min-h-screen px-4 py-8 md:ml-64 md:px-8">
+      <main className="min-h-screen px-4 py-8 pt-24 md:ml-64 md:px-8 md:pt-10">
         <div className="mx-auto max-w-7xl">
 
           {/* Header */}
           <div className="mb-8">
+            <p className="mb-2 text-sm font-medium text-teal-600 dark:text-teal-400">
+              Operator Dashboard
+            </p>
+
             <h1 className="text-3xl font-bold text-slate-900 dark:text-white">
               My Patients
             </h1>
 
             <p className="mt-2 text-slate-500 dark:text-slate-400">
-              View and manage patients who have booked your consultations.
+              View patients, manage appointment requests, and track consultations.
             </p>
           </div>
 
           {/* Statistics */}
           <div className="mb-8 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-[#0b1930]">
+
+            <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-[#0b1930]">
               <div className="mb-3 flex items-center justify-between">
                 <p className="text-sm text-slate-500 dark:text-slate-400">
                   Total Patients
                 </p>
-                <Users className="text-blue-600" size={22} />
+                <Users className="text-teal-600 dark:text-teal-400" size={22} />
               </div>
 
               <h2 className="text-3xl font-bold text-slate-900 dark:text-white">
@@ -152,12 +214,12 @@ export default function OperatorPatientsPage() {
               </h2>
             </div>
 
-            <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-[#0b1930]">
+            <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-[#0b1930]">
               <div className="mb-3 flex items-center justify-between">
                 <p className="text-sm text-slate-500 dark:text-slate-400">
                   Pending Appointments
                 </p>
-                <ClipboardList className="text-yellow-500" size={22} />
+                <ClipboardList className="text-amber-500" size={22} />
               </div>
 
               <h2 className="text-3xl font-bold text-slate-900 dark:text-white">
@@ -165,7 +227,7 @@ export default function OperatorPatientsPage() {
               </h2>
             </div>
 
-            <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-[#0b1930]">
+            <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-[#0b1930]">
               <div className="mb-3 flex items-center justify-between">
                 <p className="text-sm text-slate-500 dark:text-slate-400">
                   Completed Appointments
@@ -192,14 +254,14 @@ export default function OperatorPatientsPage() {
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search patients by name or email..."
-                className="w-full rounded-xl border border-slate-300 bg-white py-3 pl-10 pr-4 text-slate-900 outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-[#0b1930] dark:text-white"
+                className="w-full rounded-xl border border-slate-200 bg-white py-3 pl-10 pr-4 text-slate-900 outline-none transition focus:border-teal-500 focus:ring-2 focus:ring-teal-100 dark:border-slate-700 dark:bg-[#0b1930] dark:text-white dark:focus:ring-teal-900/40"
               />
             </div>
 
             <select
               value={filter}
               onChange={(e) => setFilter(e.target.value)}
-              className="rounded-xl border border-slate-300 bg-white px-4 py-3 text-slate-900 outline-none dark:border-slate-700 dark:bg-[#0b1930] dark:text-white"
+              className="rounded-xl border border-slate-200 bg-white px-4 py-3 text-slate-900 outline-none transition focus:border-teal-500 dark:border-slate-700 dark:bg-[#0b1930] dark:text-white"
             >
               <option value="All">All Appointments</option>
               <option value="Pending">Pending</option>
@@ -215,7 +277,7 @@ export default function OperatorPatientsPage() {
             <div className="flex justify-center py-20">
               <Loader2
                 size={35}
-                className="animate-spin text-blue-600"
+                className="animate-spin text-teal-600"
               />
             </div>
           ) : filteredAppointments.length === 0 ? (
@@ -238,7 +300,7 @@ export default function OperatorPatientsPage() {
               {filteredAppointments.map((appointment) => (
                 <div
                   key={appointment._id}
-                  className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-[#0b1930]"
+                  className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm transition hover:shadow-md dark:border-slate-800 dark:bg-[#0b1930]"
                 >
                   {/* Patient Information */}
                   <div className="mb-5 flex items-center gap-4">
@@ -249,7 +311,7 @@ export default function OperatorPatientsPage() {
                         className="h-14 w-14 rounded-full object-cover"
                       />
                     ) : (
-                      <div className="flex h-14 w-14 items-center justify-center rounded-full bg-blue-100 text-xl font-bold text-blue-700 dark:bg-blue-900/40 dark:text-blue-400">
+                      <div className="flex h-14 w-14 items-center justify-center rounded-full bg-teal-100 text-xl font-bold text-teal-700 dark:bg-teal-900/40 dark:text-teal-400">
                         {appointment.patient?.name?.charAt(0).toUpperCase() || "P"}
                       </div>
                     )}
@@ -276,6 +338,7 @@ export default function OperatorPatientsPage() {
 
                   {/* Appointment Details */}
                   <div className="space-y-3 border-t border-slate-200 pt-4 text-sm dark:border-slate-700">
+
                     <div className="flex items-center justify-between">
                       <span className="flex items-center gap-2 text-slate-500 dark:text-slate-400">
                         <CalendarDays size={16} />
@@ -335,11 +398,53 @@ export default function OperatorPatientsPage() {
                       </span>
                     </div>
                   </div>
+
+                  {/* Appointment Approval Actions */}
+                  {appointment.status === "Pending" && (
+                    <div className="mt-5 flex gap-3 border-t border-slate-200 pt-5 dark:border-slate-700">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          handleAppointmentStatus(
+                            appointment._id,
+                            "Confirmed"
+                          )
+                        }
+                        disabled={updatingId !== null}
+                        className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-teal-600 px-4 py-3 text-sm font-semibold text-white transition hover:bg-teal-700 disabled:cursor-not-allowed disabled:opacity-50"
+                      >
+                        {updatingId === appointment._id ? (
+                          <Loader2 size={17} className="animate-spin" />
+                        ) : (
+                          <CheckCircle2 size={17} />
+                        )}
+                        Confirm
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() =>
+                          handleAppointmentStatus(
+                            appointment._id,
+                            "Cancelled"
+                          )
+                        }
+                        disabled={updatingId !== null}
+                        className="flex flex-1 items-center justify-center gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-600 transition hover:bg-red-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-red-900/40 dark:bg-red-900/20 dark:text-red-400 dark:hover:bg-red-900/40"
+                      >
+                        {updatingId === appointment._id ? (
+                          <Loader2 size={17} className="animate-spin" />
+                        ) : (
+                          <XCircle size={17} />
+                        )}
+                        Reject
+                      </button>
+                    </div>
+                  )}
                 </div>
               ))}
             </div>
           )}
-
         </div>
       </main>
     </div>
