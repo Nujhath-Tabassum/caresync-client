@@ -1,369 +1,453 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
-    UserRound,
-    GraduationCap,
-    BriefcaseMedical,
-    MapPin,
-    Building2,
-    Languages,
-    FileText,
-    Wallet,
-    Loader2,
-    Save
+  UserRound,
+  GraduationCap,
+  BriefcaseMedical,
+  MapPin,
+  Building2,
+  Languages,
+  FileText,
+  Wallet,
+  Loader2,
+  Save,
+  CheckCircle2,
 } from "lucide-react";
 import { toast } from "sonner";
 import DashboardSidebar from "@/components/dashboard/dashboard-sidebar";
 
 const API_URL =
   process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api";
+
 export default function OperatorProfilePage() {
-    const router = useRouter();
+  const router = useRouter();
 
-    const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [checkingStatus, setCheckingStatus] = useState(true);
+  const [applicationStatus, setApplicationStatus] = useState("");
 
-    const [formData, setFormData] = useState({
-        specialty: "",
-        qualifications: "",
-        experience: "",
-        consultationFee: "",
-        location: "",
-        hospital: "",
-        bio: "",
-        languages: "English"
-    });
+  const [formData, setFormData] = useState({
+    specialty: "",
+    qualifications: "",
+    experience: "",
+    consultationFee: "",
+    location: "",
+    hospital: "",
+    bio: "",
+    languages: "English",
+  });
 
-    const handleChange = (
-        e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
-    ) => {
-        setFormData({
-            ...formData,
-            [e.target.name]: e.target.value
+  useEffect(() => {
+    const checkApplicationStatus = async () => {
+      try {
+        const response = await fetch(`${API_URL}/auth/me`, {
+          method: "GET",
+          credentials: "include",
+          cache: "no-store",
         });
-    };
-
-   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-
-    console.log("Submit button clicked!");
-
-    if (
-        !formData.specialty.trim() ||
-        !formData.qualifications.trim() ||
-        formData.experience === "" ||
-        formData.consultationFee === "" ||
-        !formData.location.trim()
-    ) {
-        toast.error("Please complete all required fields.");
-        return;
-    }
-
-    const qualifications = formData.qualifications
-        .split(",")
-        .map(item => item.trim())
-        .filter(Boolean);
-
-    const languages = formData.languages
-        .split(",")
-        .map(item => item.trim())
-        .filter(Boolean);
-
-    setLoading(true);
-
-    try {
-        console.log("Sending profile data to backend...");
-
-        const response = await fetch(`${API_URL}/doctors/profile`, {
-            method: "POST",
-            credentials: "include",
-            headers: {
-                "Content-Type": "application/json"
-            },
-            body: JSON.stringify({
-                specialty: formData.specialty.trim(),
-                qualifications,
-                experience: Number(formData.experience),
-                consultationFee: Number(formData.consultationFee),
-                location: formData.location.trim(),
-                hospital: formData.hospital.trim(),
-                bio: formData.bio.trim(),
-                languages
-            })
-        });
-
-        console.log("Backend response status:", response.status);
 
         const data = await response.json();
 
-        console.log("Backend response data:", data);
-
-        if (!response.ok || !data.success) {
-            throw new Error(data.message || "Profile submission failed.");
+        if (!response.ok) {
+          throw new Error(data.message || "Unable to check application status.");
         }
 
-        toast.success(data.message || "Profile submitted successfully!");
+        const user = data.user || data.data?.user || data.data || data;
 
-        router.refresh();
+        setApplicationStatus(user.applicationStatus || "");
+      } catch (error) {
+        console.error("Application status error:", error);
+      } finally {
+        setCheckingStatus(false);
+      }
+    };
 
-    } catch (error) {
-        console.error("Profile submission error:", error);
+    checkApplicationStatus();
+  }, []);
 
-        toast.error(
-            error instanceof Error
-                ? error.message
-                : "Something went wrong."
-        );
-    } finally {
-        setLoading(false);
+  const isLocked =
+    applicationStatus === "Pending" ||
+    applicationStatus === "Approved";
+
+  const handleChange = (
+    e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
+  ) => {
+    setFormData({
+      ...formData,
+      [e.target.name]: e.target.value,
+    });
+  };
+
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+
+    if (loading || checkingStatus || isLocked) return;
+
+    if (
+      !formData.specialty.trim() ||
+      !formData.qualifications.trim() ||
+      formData.experience === "" ||
+      formData.consultationFee === "" ||
+      !formData.location.trim()
+    ) {
+      toast.error("Please complete all required fields.");
+      return;
     }
-};
 
-    const inputClass =
-        "w-full rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm text-gray-900 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100 dark:border-gray-700 dark:bg-gray-900 dark:text-white";
+    const qualifications = formData.qualifications
+      .split(",")
+      .map((item) => item.trim())
+      .filter(Boolean);
 
-    const labelClass =
-        "mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300";
+    const languages = formData.languages
+      .split(",")
+      .map((item) => item.trim())
+      .filter(Boolean);
 
-    return (
-        <div className="min-h-screen bg-gray-50 dark:bg-[#071226]">
-            <DashboardSidebar role="operator" />
+    try {
+      setLoading(true);
 
-            <main className="min-h-screen px-5 py-8 md:ml-64 md:px-10">
-                <div className="mx-auto max-w-4xl">
+      const response = await fetch(`${API_URL}/doctors/profile`, {
+        method: "POST",
+        credentials: "include",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          specialty: formData.specialty.trim(),
+          qualifications,
+          experience: Number(formData.experience),
+          consultationFee: Number(formData.consultationFee),
+          location: formData.location.trim(),
+          hospital: formData.hospital.trim(),
+          bio: formData.bio.trim(),
+          languages,
+        }),
+      });
 
-                    <div className="mb-8">
-                        <p className="mb-2 text-sm font-medium text-blue-600">
-                            Operator Dashboard
-                        </p>
+      const data = await response.json();
 
-                        <h1 className="text-3xl font-bold text-gray-900 dark:text-white">
-                            Professional Profile
-                        </h1>
+      if (!response.ok || !data.success) {
+        throw new Error(data.message || "Profile submission failed.");
+      }
 
-                        <p className="mt-2 text-sm text-gray-500 dark:text-gray-400">
-                            Complete your professional information for Admin verification.
-                        </p>
-                    </div>
+      setApplicationStatus("Pending");
 
-                    <div className="mb-6 rounded-xl border border-blue-200 bg-blue-50 p-4 dark:border-blue-900 dark:bg-blue-950/30">
-                        <div className="flex items-start gap-3">
-                            <UserRound className="mt-1 text-blue-600" size={20} />
+      toast.success(
+        data.message || "Profile submitted successfully for Admin approval!"
+      );
 
-                            <div>
-                                <h2 className="font-semibold text-blue-900 dark:text-blue-300">
-                                    Admin Verification Required
-                                </h2>
+      router.refresh();
+    } catch (error) {
+      console.error("Profile submission error:", error);
 
-                                <p className="mt-1 text-sm text-blue-800 dark:text-blue-200">
-                                    Submit accurate professional details. Your profile will remain unpublished until an Admin verifies it.
-                                </p>
-                            </div>
-                        </div>
-                    </div>
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "Something went wrong."
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
 
-                    <form
-                        onSubmit={handleSubmit}
-                        className="space-y-6 rounded-2xl border border-gray-200 bg-white p-6 shadow-sm dark:border-gray-800 dark:bg-[#0b1930] md:p-8"
-                    >
-                        <div>
-                            <h2 className="mb-5 text-lg font-semibold text-gray-900 dark:text-white">
-                                Professional Information
-                            </h2>
+  const inputClass =
+    "w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-teal-500 focus:ring-2 focus:ring-teal-100 dark:border-slate-700 dark:bg-[#071226] dark:text-white dark:focus:ring-teal-900/40";
 
-                            <label className={labelClass}>
-                                Medical Specialty *
-                            </label>
+  const labelClass =
+    "mb-2 block text-sm font-medium text-slate-700 dark:text-slate-300";
 
-                            <div className="relative">
-                                <BriefcaseMedical
-                                    className="absolute left-3 top-3.5 text-gray-400"
-                                    size={18}
-                                />
+  return (
+    <div className="min-h-screen bg-[#f0faf8] dark:bg-[#071226]">
+      <DashboardSidebar role="operator" />
 
-                                <input
-                                    name="specialty"
-                                    value={formData.specialty}
-                                    onChange={handleChange}
-                                    placeholder="e.g. Cardiology"
-                                    className={`${inputClass} pl-10`}
-                                    required
-                                />
-                            </div>
-                        </div>
+      <main className="min-h-screen px-5 py-8 pt-24 md:ml-64 md:px-10 md:pt-10">
+        <div className="mx-auto max-w-4xl">
 
-                        <div>
-                            <label className={labelClass}>
-                                Qualifications * (comma separated)
-                            </label>
+          <div className="mb-8">
+            <p className="mb-2 text-sm font-medium text-teal-600 dark:text-teal-400">
+              Operator Dashboard
+            </p>
 
-                            <div className="relative">
-                                <GraduationCap
-                                    className="absolute left-3 top-3.5 text-gray-400"
-                                    size={18}
-                                />
+            <h1 className="text-3xl font-bold text-slate-900 dark:text-white">
+              Professional Profile
+            </h1>
 
-                                <input
-                                    name="qualifications"
-                                    value={formData.qualifications}
-                                    onChange={handleChange}
-                                    placeholder="e.g. MBBS, FCPS"
-                                    className={`${inputClass} pl-10`}
-                                    required
-                                />
-                            </div>
-                        </div>
+            <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
+              Complete your professional information for Admin verification.
+            </p>
+          </div>
 
-                        <div className="grid gap-5 md:grid-cols-2">
-                            <div>
-                                <label className={labelClass}>
-                                    Years of Experience *
-                                </label>
+          {/* Application Status */}
+          <div
+            className={`mb-6 rounded-2xl border p-5 ${
+              applicationStatus === "Approved"
+                ? "border-green-200 bg-green-50 dark:border-green-900/40 dark:bg-green-900/20"
+                : applicationStatus === "Pending"
+                  ? "border-amber-200 bg-amber-50 dark:border-amber-900/40 dark:bg-amber-900/20"
+                  : applicationStatus === "Rejected"
+                    ? "border-red-200 bg-red-50 dark:border-red-900/40 dark:bg-red-900/20"
+                    : "border-teal-200 bg-teal-50 dark:border-teal-900/40 dark:bg-teal-900/20"
+            }`}
+          >
+            <div className="flex items-start gap-3">
+              {applicationStatus === "Approved" ||
+              applicationStatus === "Pending" ? (
+                <CheckCircle2
+                  className="mt-1 shrink-0 text-teal-600 dark:text-teal-400"
+                  size={21}
+                />
+              ) : (
+                <UserRound
+                  className="mt-1 shrink-0 text-teal-600 dark:text-teal-400"
+                  size={21}
+                />
+              )}
 
-                                <input
-                                    type="number"
-                                    name="experience"
-                                    min="0"
-                                    value={formData.experience}
-                                    onChange={handleChange}
-                                    placeholder="e.g. 5"
-                                    className={inputClass}
-                                    required
-                                />
-                            </div>
+              <div>
+                <h2 className="font-semibold text-slate-900 dark:text-white">
+                  {applicationStatus === "Approved"
+                    ? "Application Approved"
+                    : applicationStatus === "Pending"
+                      ? "Application Awaiting Approval"
+                      : applicationStatus === "Rejected"
+                        ? "Application Rejected"
+                        : "Admin Verification Required"}
+                </h2>
 
-                            <div>
-                                <label className={labelClass}>
-                                    Consultation Fee (৳) *
-                                </label>
+                <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
+                  {applicationStatus === "Approved"
+                    ? "Your professional profile has been approved by the Admin."
+                    : applicationStatus === "Pending"
+                      ? "Your professional profile has been submitted. You cannot submit it again while the Admin reviews your application."
+                      : applicationStatus === "Rejected"
+                        ? "Your application was rejected. You can update your professional information and submit it again."
+                        : "Submit accurate professional details. Your profile will remain unpublished until an Admin verifies it."}
+                </p>
+              </div>
+            </div>
+          </div>
 
-                                <div className="relative">
-                                    <Wallet
-                                        className="absolute left-3 top-3.5 text-gray-400"
-                                        size={18}
-                                    />
+          <form
+            onSubmit={handleSubmit}
+            className="space-y-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-[#0b1930] md:p-8"
+          >
+            <div>
+              <h2 className="mb-5 text-lg font-semibold text-slate-900 dark:text-white">
+                Professional Information
+              </h2>
 
-                                    <input
-                                        type="number"
-                                        name="consultationFee"
-                                        min="0"
-                                        value={formData.consultationFee}
-                                        onChange={handleChange}
-                                        placeholder="e.g. 800"
-                                        className={`${inputClass} pl-10`}
-                                        required
-                                    />
-                                </div>
-                            </div>
-                        </div>
+              <label className={labelClass}>
+                Medical Specialty *
+              </label>
 
-                        <div>
-                            <label className={labelClass}>
-                                Location *
-                            </label>
+              <div className="relative">
+                <BriefcaseMedical
+                  className="absolute left-3 top-3.5 text-slate-400"
+                  size={18}
+                />
 
-                            <div className="relative">
-                                <MapPin
-                                    className="absolute left-3 top-3.5 text-gray-400"
-                                    size={18}
-                                />
+                <input
+                  name="specialty"
+                  value={formData.specialty}
+                  onChange={handleChange}
+                  placeholder="e.g. Cardiology"
+                  className={`${inputClass} pl-10`}
+                  required
+                />
+              </div>
+            </div>
 
-                                <input
-                                    name="location"
-                                    value={formData.location}
-                                    onChange={handleChange}
-                                    placeholder="e.g. Sylhet, Bangladesh"
-                                    className={`${inputClass} pl-10`}
-                                    required
-                                />
-                            </div>
-                        </div>
+            <div>
+              <label className={labelClass}>
+                Qualifications * (comma separated)
+              </label>
 
-                        <div>
-                            <label className={labelClass}>
-                                Hospital / Clinic
-                            </label>
+              <div className="relative">
+                <GraduationCap
+                  className="absolute left-3 top-3.5 text-slate-400"
+                  size={18}
+                />
 
-                            <div className="relative">
-                                <Building2
-                                    className="absolute left-3 top-3.5 text-gray-400"
-                                    size={18}
-                                />
+                <input
+                  name="qualifications"
+                  value={formData.qualifications}
+                  onChange={handleChange}
+                  placeholder="e.g. MBBS, FCPS"
+                  className={`${inputClass} pl-10`}
+                  required
+                />
+              </div>
+            </div>
 
-                                <input
-                                    name="hospital"
-                                    value={formData.hospital}
-                                    onChange={handleChange}
-                                    placeholder="Hospital or clinic name"
-                                    className={`${inputClass} pl-10`}
-                                />
-                            </div>
-                        </div>
+            <div className="grid gap-5 md:grid-cols-2">
+              <div>
+                <label className={labelClass}>
+                  Years of Experience *
+                </label>
 
-                        <div>
-                            <label className={labelClass}>
-                                Languages
-                            </label>
+                <input
+                  type="number"
+                  name="experience"
+                  min="0"
+                  value={formData.experience}
+                  onChange={handleChange}
+                  placeholder="e.g. 5"
+                  className={inputClass}
+                  required
+                />
+              </div>
 
-                            <div className="relative">
-                                <Languages
-                                    className="absolute left-3 top-3.5 text-gray-400"
-                                    size={18}
-                                />
+              <div>
+                <label className={labelClass}>
+                  Consultation Fee (৳) *
+                </label>
 
-                                <input
-                                    name="languages"
-                                    value={formData.languages}
-                                    onChange={handleChange}
-                                    placeholder="English, Bengali"
-                                    className={`${inputClass} pl-10`}
-                                />
-                            </div>
-                        </div>
+                <div className="relative">
+                  <Wallet
+                    className="absolute left-3 top-3.5 text-slate-400"
+                    size={18}
+                  />
 
-                        <div>
-                            <label className={labelClass}>
-                                Professional Bio
-                            </label>
-
-                            <div className="relative">
-                                <FileText
-                                    className="absolute left-3 top-4 text-gray-400"
-                                    size={18}
-                                />
-
-                                <textarea
-                                    name="bio"
-                                    value={formData.bio}
-                                    onChange={handleChange}
-                                    rows={5}
-                                    placeholder="Write a short professional biography..."
-                                    className={`${inputClass} resize-none pl-10`}
-                                />
-                            </div>
-                        </div>
-
-                        <button
-                            type="submit"
-                            disabled={loading}
-                            className="flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-3 font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
-                        >
-                            {loading ? (
-                                <>
-                                    <Loader2 className="animate-spin" size={18} />
-                                    Submitting...
-                                </>
-                            ) : (
-                                <>
-                                    <Save size={18} />
-                                    Submit for Admin Approval
-                                </>
-                            )}
-                        </button>
-                    </form>
+                  <input
+                    type="number"
+                    name="consultationFee"
+                    min="0"
+                    value={formData.consultationFee}
+                    onChange={handleChange}
+                    placeholder="e.g. 800"
+                    className={`${inputClass} pl-10`}
+                    required
+                  />
                 </div>
-            </main>
+              </div>
+            </div>
+
+            <div>
+              <label className={labelClass}>
+                Location *
+              </label>
+
+              <div className="relative">
+                <MapPin
+                  className="absolute left-3 top-3.5 text-slate-400"
+                  size={18}
+                />
+
+                <input
+                  name="location"
+                  value={formData.location}
+                  onChange={handleChange}
+                  placeholder="e.g. Sylhet, Bangladesh"
+                  className={`${inputClass} pl-10`}
+                  required
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className={labelClass}>
+                Hospital / Clinic
+              </label>
+
+              <div className="relative">
+                <Building2
+                  className="absolute left-3 top-3.5 text-slate-400"
+                  size={18}
+                />
+
+                <input
+                  name="hospital"
+                  value={formData.hospital}
+                  onChange={handleChange}
+                  placeholder="Hospital or clinic name"
+                  className={`${inputClass} pl-10`}
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className={labelClass}>
+                Languages
+              </label>
+
+              <div className="relative">
+                <Languages
+                  className="absolute left-3 top-3.5 text-slate-400"
+                  size={18}
+                />
+
+                <input
+                  name="languages"
+                  value={formData.languages}
+                  onChange={handleChange}
+                  placeholder="English, Bengali"
+                  className={`${inputClass} pl-10`}
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className={labelClass}>
+                Professional Bio
+              </label>
+
+              <div className="relative">
+                <FileText
+                  className="absolute left-3 top-4 text-slate-400"
+                  size={18}
+                />
+
+                <textarea
+                  name="bio"
+                  value={formData.bio}
+                  onChange={handleChange}
+                  rows={5}
+                  placeholder="Write a short professional biography..."
+                  className={`${inputClass} resize-none pl-10`}
+                />
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              disabled={loading || checkingStatus || isLocked}
+              className="flex w-full items-center justify-center gap-2 rounded-xl bg-teal-600 px-5 py-3 font-semibold text-white transition hover:bg-teal-700 disabled:cursor-not-allowed disabled:bg-slate-400 disabled:opacity-70 dark:disabled:bg-slate-700"
+            >
+              {checkingStatus ? (
+                <>
+                  <Loader2 className="animate-spin" size={18} />
+                  Checking Application...
+                </>
+              ) : loading ? (
+                <>
+                  <Loader2 className="animate-spin" size={18} />
+                  Submitting...
+                </>
+              ) : applicationStatus === "Pending" ? (
+                <>
+                  <CheckCircle2 size={18} />
+                  Submitted — Awaiting Approval
+                </>
+              ) : applicationStatus === "Approved" ? (
+                <>
+                  <CheckCircle2 size={18} />
+                  Application Approved
+                </>
+              ) : (
+                <>
+                  <Save size={18} />
+                  {applicationStatus === "Rejected"
+                    ? "Resubmit for Admin Approval"
+                    : "Submit for Admin Approval"}
+                </>
+              )}
+            </button>
+          </form>
         </div>
-    );
+      </main>
+    </div>
+  );
 }
