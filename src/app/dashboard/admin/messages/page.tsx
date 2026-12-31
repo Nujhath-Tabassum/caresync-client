@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import DashboardSidebar from "@/components/dashboard/dashboard-sidebar";
 import {
   Mail,
   Search,
@@ -117,7 +118,10 @@ export default function AdminMessagesPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#f6faf9] p-5 md:p-8">
+    <div className="min-h-screen bg-[#f6faf9]">
+    <DashboardSidebar role="admin" />
+
+    <main className="ml-64 min-h-screen p-5 md:p-8">
       <div className="mx-auto max-w-7xl">
         <div className="mb-8 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <div>
@@ -292,7 +296,7 @@ export default function AdminMessagesPage() {
         </div>
       </div>
 
-      {selected && (
+          {selected && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4">
           <div className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-3xl bg-white p-7 shadow-2xl">
             <div className="flex items-center justify-between">
@@ -362,6 +366,7 @@ export default function AdminMessagesPage() {
           </div>
         </div>
       )}
-    </div>
+    </main>
+  </div>
   );
 }

@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
@@ -11,6 +12,7 @@ import {
   RefreshCw,
   XCircle,
   AlertTriangle,
+  CreditCard,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -82,8 +84,8 @@ export default function PatientAppointmentsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [cancellingId, setCancellingId] = useState<string | null>(null);
+  const [payingId, setPayingId] = useState<string | null>(null);
 
-  // Cancellation modal states
   const [showCancelModal, setShowCancelModal] = useState(false);
   const [selectedAppointmentId, setSelectedAppointmentId] = useState<
     string | null
@@ -164,13 +166,11 @@ export default function PatientAppointmentsPage() {
     (appointment) => appointment.status === "Completed"
   ).length;
 
-  // Open cancellation confirmation modal
   const handleCancel = (appointmentId: string) => {
     setSelectedAppointmentId(appointmentId);
     setShowCancelModal(true);
   };
 
-  // Confirm appointment cancellation
   const confirmCancellation = async () => {
     if (!selectedAppointmentId) return;
 
@@ -215,6 +215,44 @@ export default function PatientAppointmentsPage() {
     setSelectedAppointmentId(null);
   };
 
+  const handlePayment = async (appointmentId: string) => {
+    try {
+      setPayingId(appointmentId);
+
+      const response = await fetch(
+        `${API_URL}/payments/create-checkout-session`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          credentials: "include",
+          body: JSON.stringify({ appointmentId }),
+        }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || "Unable to start payment.");
+      }
+
+      if (!data.checkoutUrl) {
+        throw new Error("Checkout URL was not returned.");
+      }
+
+      window.location.assign(data.checkoutUrl);
+    } catch (err) {
+      toast.error(
+        err instanceof Error
+          ? err.message
+          : "Payment could not be started."
+      );
+
+      setPayingId(null);
+    }
+  };
+
   const filters: FilterType[] = [
     "All",
     "Upcoming",
@@ -225,7 +263,6 @@ export default function PatientAppointmentsPage() {
   return (
     <main className="min-h-screen w-full min-w-0 bg-slate-50 px-5 py-8 md:px-8 lg:px-10 dark:bg-[#071226]">
       <div className="mx-auto max-w-7xl">
-        {/* Page Header */}
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <div>
             <p className="text-sm font-semibold text-teal-600">
@@ -254,7 +291,6 @@ export default function PatientAppointmentsPage() {
           </button>
         </div>
 
-        {/* Summary Cards */}
         <div className="mt-8 grid gap-4 sm:grid-cols-3">
           <SummaryCard
             label="Total Appointments"
@@ -266,7 +302,6 @@ export default function PatientAppointmentsPage() {
           <SummaryCard label="Completed" value={completedCount} />
         </div>
 
-        {/* Appointment Records */}
         <section className="mt-8 rounded-2xl border border-slate-100 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-[#0b1930]">
           <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
             <div>
@@ -295,7 +330,6 @@ export default function PatientAppointmentsPage() {
             </div>
           </div>
 
-          {/* Filters */}
           <div className="mt-6 flex flex-wrap gap-2">
             {filters.map((item) => (
               <button
@@ -312,7 +346,6 @@ export default function PatientAppointmentsPage() {
             ))}
           </div>
 
-          {/* Appointment List */}
           {loading ? (
             <div className="py-20 text-center text-slate-500">
               Loading your appointments...
@@ -434,6 +467,22 @@ export default function PatientAppointmentsPage() {
                           Cancel Appointment
                         </button>
                       )}
+
+                      {["Confirmed", "In-Progress"].includes(
+                        appointment.status
+                      ) &&
+                        appointment.paymentStatus !== "Paid" && (
+                          <button
+                            onClick={() => handlePayment(appointment._id)}
+                            disabled={payingId === appointment._id}
+                            className="flex items-center gap-2 rounded-lg bg-teal-600 px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-teal-700 disabled:cursor-not-allowed disabled:opacity-50"
+                          >
+                            <CreditCard size={15} />
+                            {payingId === appointment._id
+                              ? "Redirecting..."
+                              : "Pay Now"}
+                          </button>
+                        )}
                     </div>
                   </div>
                 </article>
@@ -443,7 +492,6 @@ export default function PatientAppointmentsPage() {
         </section>
       </div>
 
-      {/* Cancellation Confirmation Modal */}
       {showCancelModal && (
         <div
           className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
