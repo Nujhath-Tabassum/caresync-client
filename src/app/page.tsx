@@ -143,9 +143,12 @@ export default function Home() {
   useEffect(() => {
     const fetchDoctors = async () => {
       try {
-        const response = await fetch(
-          "http://localhost:5000/api/doctors?limit=100&sort=rating"
-        );
+        const API_URL =
+  process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api";
+
+const response = await fetch(
+  `${API_URL}/doctors?limit=100&sort=rating`
+);
 
         const data = await response.json();
 
