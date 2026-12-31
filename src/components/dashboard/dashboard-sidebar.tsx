@@ -1,4 +1,3 @@
-
 "use client";
 
 import Link from "next/link";
@@ -17,6 +16,7 @@ import {
   Stethoscope,
   Receipt,
   BarChart3,
+  MessageSquare,
   LogOut,
   HeartPulse,
 } from "lucide-react";
@@ -29,7 +29,11 @@ interface DashboardSidebarProps {
 
 const navigation = {
   patient: [
-    { label: "Dashboard", href: "/dashboard/patient", icon: LayoutDashboard },
+    {
+      label: "Dashboard",
+      href: "/dashboard/patient",
+      icon: LayoutDashboard,
+    },
     {
       label: "Appointments",
       href: "/dashboard/patient/appointments",
@@ -40,11 +44,19 @@ const navigation = {
       href: "/dashboard/patient/payments",
       icon: CreditCard,
     },
-    { label: "My Profile", href: "/profile", icon: UserRound },
+    {
+      label: "My Profile",
+      href: "/profile",
+      icon: UserRound,
+    },
   ],
 
   operator: [
-    { label: "Dashboard", href: "/dashboard/operator", icon: LayoutDashboard },
+    {
+      label: "Dashboard",
+      href: "/dashboard/operator",
+      icon: LayoutDashboard,
+    },
     {
       label: "My Patients",
       href: "/dashboard/operator/patients",
@@ -65,11 +77,19 @@ const navigation = {
       href: "/dashboard/operator/slots",
       icon: Clock,
     },
-    { label: "My Profile", href: "/profile", icon: UserRound },
+    {
+      label: "My Profile",
+      href: "/profile",
+      icon: UserRound,
+    },
   ],
 
   admin: [
-    { label: "Dashboard", href: "/dashboard/admin", icon: LayoutDashboard },
+    {
+      label: "Dashboard",
+      href: "/dashboard/admin",
+      icon: LayoutDashboard,
+    },
     {
       label: "Operator Applications",
       href: "/dashboard/admin/operators",
@@ -100,7 +120,16 @@ const navigation = {
       href: "/dashboard/admin/analytics",
       icon: BarChart3,
     },
-    { label: "My Profile", href: "/profile", icon: UserRound },
+    {
+      label: "Contact Messages",
+      href: "/dashboard/admin/messages",
+      icon: MessageSquare,
+    },
+    {
+      label: "My Profile",
+      href: "/profile",
+      icon: UserRound,
+    },
   ],
 };
 
